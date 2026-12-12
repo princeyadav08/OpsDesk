@@ -1,0 +1,25 @@
+# Virtual environment (ye hamesha Git se bahar rehta hai)
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Database (is mein user data hota hai)
+db.sqlite3
+*.sqlite3
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+
+# Django generated folders
+staticfiles/
+media/
