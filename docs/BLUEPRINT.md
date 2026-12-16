@@ -1,0 +1,235 @@
+# OpsDesk — Blueprint v2
+
+Status: Phase 1 chal raha hai. Din 1 poora (2026-12-12). UI decisions final (2026-12-13). Din 2 poora (2026-12-16). Agla: Din 3 (PostgreSQL) ya login/organizations (neeche "Build order" dekho)
+Owner: Prince Yadav
+Rakhne ki jagah: project ke andar `docs/BLUEPRINT.md`
+
+Yeh ek living document hai. Roz kaam ke baad "Progress Log" aur zarurat padne par "Decision Log" update hoga. Har badlav ke baad `git commit`.
+
+---
+
+## 1. Project Identity
+
+- Naam: OpsDesk
+- Type: IT Support and Infrastructure Operations Platform
+- Language: Python (backend aur automation)
+- Framework: Django, modular monolith (microservices nahi)
+- Database: PostgreSQL (SQLite sirf local learning ke liye)
+- Long-term path: IT Support -> Linux/System Administration -> Cloud Engineering
+- Purana college project: bilkul untouched. Uska code bina audit ke copy nahi karna.
+
+## 2. Development Rules
+
+1. Ek step, phir test, phir agla step.
+2. Har file ka poora path aur poora code.
+3. Har important command ka kaam samjhana.
+4. Koi bhi destructive badlav backup ke bina nahi.
+5. Bina verify kiye kisi feature ko "complete" nahi kehna.
+6. Bina testing ke "production ready" nahi kehna.
+7. Unnecessary technology aur dependencies nahi.
+8. Commit chhote aur roz.
+
+## 3. Locked Decisions (baad mein badalna mushkil, isliye abhi fix)
+
+| ID | Decision | Kyun |
+|----|----------|------|
+| D1 | Custom User model (`accounts.User`), pehle migrate se pehle | Baad mein badalna bahut mushkil |
+| D2 | Multi-organization: har organization-owned record mein `organization` field, aur ek common base model jo hamesha usi organization ka data filter kare | Data isolation, baad mein jodna dard deta hai |
+| D3 | Roles pehle simple: Membership table mein ek `role` field. Alag `permissions` table baad mein, zarurat par | Over-engineering se bachna |
+| D4 | Ticket ID har organization ke liye alag (OPS-1001, OPS-1002...) | Professional, per-org numbering |
+| D5 | Database mein time UTC; dikhate waqt Asia/Kolkata | Timezone bugs se bachna |
+| D6 | Server monitoring agent-based: har server par chhoti Python script, secret token ke saath metrics push karti hai | Simple, secure, SSH access nahi chahiye |
+| D7 | Server par sirf pehle se approved scripts chalengi, har run ka audit log. Koi bhi arbitrary command nahi | Security risk |
+| D8 | Cloud (AWS) keys database mein plain text nahi. Read-only IAM role, encrypted secrets | Security |
+| D9 | Backup aur GitHub Actions (tests) shuru se, Phase 1 mein | Late karne se risk |
+| D10 | Django LTS version, exact versions `requirements` mein pinned | Baar-baar upgrade nahi |
+| D11 | Chhoti settings (SLA times, categories, priorities) database mein, admin panel se badalne layak. Secrets `.env` mein | Code edit aur redeploy kam |
+| D12 | Design code alag: saare rang, font, spacing sirf `static/css/tokens.css` mein (CSS variables). Templates aur Python code mein koi hardcoded rang ya inline style nahi. Naya look = sirf `static/css/` badalna | Design badalne se baaki code par asar na pade |
+| D13 | Theme aur accent switch: `<html data-theme="light/dark" data-accent="green/gold/blue">`. Default light + green. Dark = poora kala (night mode). Choice browser mein yaad rahti hai (`static/js/theme.js`) | Teen accent aur do theme, bina code badle |
+
+## 4. Technology Stack
+
+**Abhi (Phase 1-2):** Python, Django (LTS), Django templates (HTML/CSS/JS), PostgreSQL, Git + GitHub, Pytest, GitHub Actions.
+
+**Baad mein (zarurat par):**
+
+| Technology | Kab |
+|-----------|-----|
+| Django REST Framework | Jab agent ya external tools ko API chahiye |
+| Redis + Celery | Phase 3 (email, reports, scheduled jobs). Email bhejna shuru se alag function mein rakho |
+| Django Channels | Optional, live updates chahiye to; pehle refresh/polling |
+| Docker | Phase 6 (ya jab deployment plan ho) |
+| Nginx + Gunicorn | Production deployment |
+| Locust | Load testing, Phase 3 |
+| Prometheus/Grafana | Phase 6, advanced |
+
+## 5. Roles
+
+1. Super Admin: poore platform ka control
+2. Organization Admin: apni company ke users, teams, settings, assets
+3. IT Manager: tickets assign, SLA aur team performance
+4. IT Technician: assigned tickets, assets
+5. Employee: apne tickets banana aur dekhna
+6. Auditor/Viewer: read-only reports aur logs
+
+Rule: button chhupana security nahi. Har sensitive kaam ka permission backend par check hoga.
+
+## 6. Database Entities
+
+**Phase 1:** organizations, users, memberships (role), audit_logs
+
+**Phase 2:** teams, tickets, ticket_comments, ticket_history, sla_policies, assets, asset_assignments, knowledge_articles, notifications
+
+**Phase 3-5:** servers, monitoring_metrics (retention rule: 30 din baad delete ya summarize), alerts, backup_records, integrations
+
+Har organization-owned table mein `organization` field aur proper index.
+
+## 7. Folder Structure
+
+```text
+OpsDesk/
+├── manage.py
+├── requirements/        (base.txt, development.txt, production.txt)
+├── config/              (settings/, urls.py, asgi.py, wsgi.py)
+├── apps/
+│   ├── accounts/
+│   ├── organizations/
+│   ├── tickets/
+│   ├── assets/
+│   ├── knowledge/
+│   ├── notifications/
+│   ├── monitoring/
+│   ├── reports/
+│   ├── audit/
+│   └── integrations/
+├── templates/           (base.html, components/ = sidebar, header, chips jaise chhote tukde)
+├── static/
+│   ├── css/             (tokens.css = sirf rang/font/spacing, base.css, components.css)
+│   ├── js/              (theme.js = theme/accent switch)
+│   └── images/
+├── tests/
+├── scripts/             (backup, restore, helpers)
+├── deployment/
+├── docs/                (BLUEPRINT.md yahin)
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+Har app mein: models, services, views, urls, permissions, tests alag.
+
+**Design ka niyam (D12):** `tokens.css` mein sirf variables (`--bg`, `--surface`, `--accent`...). `base.css` aur `components.css` sirf in variables ko use karte hain. Templates sirf CSS classes lagate hain. Isliye poora look badalna ho to sirf `static/css/` ki files badlengi.
+
+## 8. Security Rules
+
+- Organization-level data isolation, har query mein.
+- Backend permission checks.
+- Password rules aur login attempt limit. 2FA baad mein.
+- Secure cookies, CSRF, HTTPS (production).
+- Secrets sirf `.env` ya secret manager mein, kabhi Git mein nahi.
+- Audit log: login, user create/change, role change, ticket assign, server script run.
+- File uploads (ticket attachments): size aur type limit.
+
+## 9. Phase 1 Plan (din-wise, andaza)
+
+Din ka matlab roughly 6-7 ghante ka kaam. Sab estimates hain, tumhari speed ke hisaab se badlenge.
+
+| Din | Kaam | Test / Check |
+|-----|------|--------------|
+| 1 | Folder, venv, Django LTS install, `accounts` app, Custom User, admin login, Git init | `/admin` login chalta hai |
+| 2 | Settings split (base/dev/prod), `.env`, `.gitignore`, `requirements`, README | `runserver` bina error |
+| 3 | PostgreSQL install, Django se connect, migrate | Admin PostgreSQL par chalta hai |
+| 4 | `organizations` app: Organization, Membership (role) | Admin mein org aur membership banti hai |
+| 5 | Organization-scoped base model aur manager | Test: Org A ka user Org B ka data nahi dekhta |
+| 6 | Login, logout, password reset pages, `base.html` + `tokens.css` + `theme.js` (light/dark, 3 accent) | Pages chalte hain, theme switch chalta hai |
+| 7 | Role check (decorator/mixin) | Test: Employee admin page nahi khol sakta |
+| 8 | User management pages (organization ke andar user banana, role dena) | Test pass |
+| 9 | `audit` app: AuditLog model aur helper, login aur user changes log (login/logout ka time bhi yahin, website ke liye) | Log entries banti hain |
+| 10 | Test cleanup, security settings, GitHub Actions mein tests | CI green |
+| 11 | PostgreSQL backup script (`pg_dump`) aur restore test | Restore se data wapas aata hai |
+| 12 | Review, bugs fix, Phase 1 acceptance check | Neeche ki checklist |
+
+**Phase 1 Acceptance Checklist**
+
+- [ ] Login/logout/password reset kaam karte hain
+- [ ] Do organizations ka data alag hai (test pass)
+- [ ] Roles backend par enforce hote hain (test pass)
+- [ ] Audit log important actions record karta hai
+- [ ] Sab tests pass, CI green
+- [ ] Backup ban aur restore ho chuka hai
+- [ ] Koi secret Git mein nahi
+
+## 10. Baaki Phases (summary, badal sakte hain)
+
+- **Phase 2 - IT Support Platform:** dashboard, tickets, assignment, comments, history, SLA, notifications, assets, knowledge base, reports.
+- **Phase 3 - Reliability:** Redis, Celery, indexing, query optimization, pagination, rate limiting, error monitoring, automated backups, load testing.
+- **Phase 4 - Linux/SysAdmin:** server registration, agent, CPU/RAM/disk/uptime, log collection, approved scripts, alerts.
+- **Phase 5 - Cloud:** AWS EC2, S3, IAM visibility, VPC, CloudWatch, cloud backups.
+- **Phase 6 - Production:** Docker, CI/CD, scaling, advanced monitoring, security testing, disaster recovery.
+
+## 11. Abhi Nahi Banana
+
+Microservices, Kubernetes, AI chatbot, unrestricted server command execution, multi-region, billing, mobile app.
+
+## 12. UI Decisions (2026-12-12 / 13)
+
+Mockup: claude.ai par "OpsDesk UI mockup" (Design artifact). Isme sample data hai.
+
+**Look (final):**
+- Layout: left sidebar + upar header + beech mein content. Professional aur saaf, bhari animation nahi.
+- **Default: light theme + green accent.** Gehra hara sidebar, cream background, safed cards.
+- **Night mode:** poora kala (`#000`), jahan safed tha wahan kala. Switch se badalta hai.
+- **Accent options (teeno rakhe):** green (default), gold, blue.
+- Status/priority rang: Critical laal, High narangi, Medium peela, Low/Open neutral, In progress accent rang, Resolved hara.
+- Fonts: Inter (text) aur Space Grotesk (headings).
+
+**Phase 1 ke screens:** Login, Dashboard (gintiyan, line chart, recent activity, recent tickets), Tickets list (tabs, filters, checkbox, pagination), Ticket detail (chat jaisa conversation + status/assignee panel), Users (admin).
+
+**Phase 1 menu:** Dashboard, Tickets, Users. Assets, Reports, Knowledge base baad mein jodenge (menu mein ek item badhega bas).
+
+**Ticket chat:** Phase 1 mein ye ticket comments hai (message bhejo, page refresh par dikhta hai). Live chat (bina refresh) baad mein Django Channels se, Phase 3 ke baad.
+
+**Reference:** Dribbble ke helpdesk designs se sirf layout ka idea liya (tabs, filters, status tags, ticket chat). Kisi ka design copy nahi karna.
+
+**Abhi nahi:** workflow/automation builder, AI agent screens, 3D effects (landing page par Phase 6 mein sochenge).
+
+**Design colour values:** `static/css/tokens.css` mein (mockup ke exact values).
+
+## 13. Load Test Targets (proposed, verified nahi)
+
+100 virtual users, 15-30 minute, 99%+ success, p95 500 ms ke andar, zero unhandled critical errors, zero cross-org access, backup restore tested. 100 users ka pass hona 10,000 users ka proof nahi.
+
+## 14. Open Decisions (jo abhi decide hona baaki hai)
+
+- [ ] SLA business hours ya 24x7?
+- [ ] Deployment target: laptop, VPS ya AWS EC2 free tier?
+- [ ] Ticket creation email se hogi ya sirf web se?
+- [ ] Har company ka apna alag server/deployment hoga (data company ke system se bahar kabhi nahi jayega). Iska `organizations` app aur D2 (multi-organization) par kya asar hai? Din 4 se pehle tay karna hai.
+- [ ] College submission/demo ki date kya hai? (basic tickets flow kab tak chalna chahiye)
+- [ ] Demo milestone: Din 8 ke baad basic tickets (banana, list, detail + comments, status/assign, dashboard counts) pehle banana, audit aur backup uske baad? (proposed, tumhara faisla baaki)
+
+## 15. Progress Log
+
+| Date | Kya hua | Test hua? | Notes |
+|------|---------|-----------|-------|
+| 2026-12-11 | Blueprint v2 bana; Din 1 ke setup commands diye gaye | Abhi nahi | Admin login verify hona baaki |
+| 2026-12-11 | Side kaam: purane college project (Flask) ka security cleanup, repo Private kiya, naya clean public repo `office-support-desk` (MIT) bana | Haan, 23 checks pass; fresh clone mein koi secret nahi | Render par env variables aur naya Gmail App Password set karna aapka kaam |
+| 2026-12-12 | Din 1 poora: venv, Django 5.2.20 (LTS), project `config`, `apps/accounts` + Custom User, migrate, superuser, `/admin` login, `.gitignore`, `requirements/base.txt`, pehla commit, GitHub par push (repo `princeyadav08/OpsDesk`, Private) | Haan: `manage.py check` no issues; admin login chala (log mein POST 302 + GET 200); GitHub par venv/db nahi | Git email personal Gmail hai (repo public karne se pehle dobara soch lena) |
+| 2026-12-13 | UI mockup final: light+green default, night mode kala, 3 accent; design alag rakhne ka niyam (D12, D13); `tokens.css` aur `theme.js` ka draft bana | Mockup dekha, code abhi nahi chala | Din 2 abhi baaki |
+| 2026-12-16 | Din 2 poora: `config/settings/` mein base/dev/prod, `config/env.py` (chhota `.env` loader, koi naya package nahi), `.env` (git se ignore) + `.env.example`, nayi SECRET_KEY (purani key repo history mein hai, use ab kabhi use nahi karna), `manage.py` dev settings par aur `wsgi.py`/`asgi.py` prod settings par, `.editorconfig`, `static/css/tokens.css` + `static/js/theme.js`, `README.md`, `docs/BLUEPRINT.md` | Haan. `manage.py check` no issues. `check --deploy` (prod) sirf HSTS ki ek warning, jaan-boojhkar. Bina key ya bina hosts ke saaf error. `runserver`: rocket page (DEBUG=True), admin login: galat password reject, sahi password accept | Branch `day2-settings`; commit aur `main` mein merge baaki tha jab ye likha gaya |
+
+## 16. Decision / Change Log
+
+| Date | Badlav | Kyun |
+|------|--------|------|
+| 2026-12-11 | v1 se v2: Channels aur DRF baad mein, Redis/Celery Phase 3, backup aur CI Phase 1 mein, D1-D11 lock | Shuruaat simple rakhna aur mushkil badlav pehle fix karna |
+| 2026-12-11 | Purana college project Private rakha (record); naya open-source project alag repo mein, OpsDesk se alag | Purani history mein purana password aur database tha; secrets hamesha env variables mein |
+| 2026-12-12 | Folder `apps/` ke andar saare apps (`apps.accounts`); `TIME_ZONE = Asia/Kolkata` (DB mein UTC); requirements `requirements/base.txt` mein pinned | Blueprint folder structure ke hisaab se; D5 aur D10 lagu |
+| 2026-12-12 | Product ka maksad: real life mein useful (chhote offices mein WhatsApp/Excel ki jagah) aur college demo mein chalkar dikhana. Phase 1 demo ke liye ticket flow zaroori | Marks chalte hue project se milte hain |
+| 2026-12-13 | UI: green default, gold aur blue bhi, light default + kala night mode. D12 (design alag) aur D13 (theme switch) | Design badalna sasta rakhna; jo dekha wo pasand aaya |
+| 2026-12-13 | Login/logout ka time: website ka Din 9 ke audit mein. Computer ka login/logout Phase 4 ke agent mein | Website aur computer alag cheezein hain |
+| 2026-12-16 | `.env` padhne ke liye apni chhoti `config/env.py` (django-environ ya python-dotenv nahi) | Kam dependency, aur 42 checks se test hui (Windows BOM aur CRLF bhi) |
+| 2026-12-16 | `SECRET_KEY` ke liye koi default nahi. `.env` ya environment mein na ho to project chalega hi nahi. Prod mein `DJANGO_ALLOWED_HOSTS` bhi zaroori | Galti se kamzor ya khali key ke saath chalna rok diya |
+| 2026-12-16 | `prod.py`: https redirect, secure cookies, HSTS tabhi jab https poora chalu ho (`DJANGO_HSTS_SECONDS`) | Pehle se bandhi hui HSTS wapas nahi hoti |
+| 2026-12-15 | Build order (tumhare 12-14 aur 12-15 ke faisle): Din 2 -> login/organizations/roles -> live monitoring home page v1 (Summary, Performance, Processes, System Info, Network, Disk, Settings; sirf dekhna, koi remote action nahi) -> tickets. Dev mein Channels ka InMemory layer, production mein Redis | Pichhla order (tickets pehle) isse badal gaya |
+| 2026-12-15 | Privacy sabse upar: har company ka data sirf apne system par rahe. Alert par beep optional (user chalu kare tab). Monitoring 24x7 | Pichhle tools data bahar bhejte the |

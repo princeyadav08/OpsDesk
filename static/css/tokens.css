@@ -1,0 +1,125 @@
+/*
+  OpsDesk design tokens
+  Path: static/css/tokens.css
+
+  Rule (D12): colours, fonts and spacing live ONLY in this file.
+  Other CSS files and templates use these variables and never write a colour.
+  To restyle the whole site, change the values here.
+
+  How it is used (D13):
+    <html data-theme="light|dark" data-accent="green|gold|blue">
+  Default is light + green.
+*/
+
+:root {
+  /* Fonts (load them in base.html) */
+  --font-body: Inter, system-ui, sans-serif;
+  --font-display: "Space Grotesk", Inter, system-ui, sans-serif;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+}
+
+/* ---------- LIGHT theme + GREEN accent (default) ---------- */
+:root {
+  --bg: #F5F4EF;
+  --surface: #FFFFFF;
+  --surface2: #F1F0EA;
+  --border: #E3E1D8;
+  --text: #16201B;
+  --muted: #4A5750;
+  --faint: #5F6B64;
+  --shadow: 0 1px 2px rgba(20, 40, 30, .06);
+
+  --side: #143D2E;
+  --sideText: #F2F6F3;
+  --sideMuted: #B9CCC2;
+  --sideActive: rgba(255, 255, 255, .12);
+  --sideBorder: rgba(255, 255, 255, .10);
+  --logoBg: #EAF3EE;
+  --logoFg: #143D2E;
+
+  --accent: #1F6B4A;
+  --onAccent: #FFFFFF;
+  --accentText: #1A5C3F;
+  --accentLine: #1A5C3F;
+  --accentSoft: rgba(31, 107, 74, .12);
+
+  --crit-fg: #B42318;  --crit-bg: #FEE4E2;
+  --high-fg: #B54708;  --high-bg: #FFEAD5;
+  --med-fg: #8A6100;   --med-bg: #FEF3C7;
+  --ok-fg: #067647;    --ok-bg: #D1FADF;
+  --neutral-fg: #475467; --neutral-bg: #ECEBE4;
+}
+
+/* ---------- LIGHT theme: other accents ---------- */
+:root:not([data-theme="dark"])[data-accent="gold"] {
+  --side: #2A2312;
+  --accent: #F5B800;
+  --onAccent: #1A1300;
+  --accentText: #8A6100;
+  --accentLine: #8A6100;
+  --accentSoft: rgba(245, 184, 0, .12);
+}
+:root:not([data-theme="dark"])[data-accent="blue"] {
+  --side: #13294B;
+  --accent: #2D6AE3;
+  --onAccent: #FFFFFF;
+  --accentText: #1F55C4;
+  --accentLine: #1F55C4;
+  --accentSoft: rgba(45, 106, 227, .12);
+}
+
+/* ---------- DARK theme (true black night mode) + GREEN accent ---------- */
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #0B0B0B;
+  --surface2: #161616;
+  --border: #2A2A2A;
+  --text: #F2F2F2;
+  --muted: #B0B0B0;
+  --faint: #8F8F8F;
+  --shadow: none;
+
+  --side: #000000;
+  --sideText: #F2F2F2;
+  --sideMuted: #A8A8A8;
+  --sideActive: rgba(255, 255, 255, .10);
+  --sideBorder: #2A2A2A;
+  --logoBg: #3DDC97;
+  --logoFg: #04210F;
+
+  --accent: #3DDC97;
+  --onAccent: #04210F;
+  --accentText: #5FE3A8;
+  --accentLine: #3DDC97;
+  --accentSoft: rgba(61, 220, 151, .18);
+
+  --crit-fg: #FF8A8A;  --crit-bg: rgba(255, 95, 95, .16);
+  --high-fg: #FFB56B;  --high-bg: rgba(255, 150, 60, .16);
+  --med-fg: #F0D36B;   --med-bg: rgba(240, 200, 60, .14);
+  --ok-fg: #5FD6A4;    --ok-bg: rgba(60, 200, 140, .15);
+  --neutral-fg: #C4C4C4; --neutral-bg: rgba(255, 255, 255, .10);
+}
+
+/* ---------- DARK theme: other accents ---------- */
+:root[data-theme="dark"][data-accent="gold"] {
+  --logoBg: #F5B800;
+  --logoFg: #1A1300;
+  --accent: #F5B800;
+  --onAccent: #1A1300;
+  --accentText: #FFC933;
+  --accentLine: #F5B800;
+  --accentSoft: rgba(245, 184, 0, .18);
+}
+:root[data-theme="dark"][data-accent="blue"] {
+  --logoBg: #7AAEFF;
+  --logoFg: #06142E;
+  --accent: #7AAEFF;
+  --onAccent: #06142E;
+  --accentText: #9CC2FF;
+  --accentLine: #7AAEFF;
+  --accentSoft: rgba(122, 174, 255, .18);
+}
