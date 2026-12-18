@@ -23,3 +23,5 @@ Thumbs.db
 # Django generated folders
 staticfiles/
 media/
+
+tempCodeRunnerFile.py

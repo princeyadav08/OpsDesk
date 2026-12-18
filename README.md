@@ -13,6 +13,7 @@ IT support and infrastructure operations platform for companies, built with Djan
 ## Requirements
 
 - Python 3.12
+- PostgreSQL 18 (Django 5.2 needs PostgreSQL 14 or newer)
 - Git
 
 ## Run it on your computer (Windows PowerShell)
@@ -31,7 +32,43 @@ Create the `.env` file with a new secret key (the key is written to the file and
 "DJANGO_SECRET_KEY=" + (python -c "import secrets; print(secrets.token_urlsafe(50))") | Set-Content -Encoding ascii .env
 ```
 
-Create the database, an admin user, and start the server:
+## Create the database (once)
+
+Install PostgreSQL 18 first. Then connect as the `postgres` superuser (it asks for the password you chose during the install):
+
+```powershell
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost
+```
+
+Inside psql, create a small user and the database. `\password` asks for the new password without showing it:
+
+```sql
+CREATE ROLE opsdesk_app LOGIN CREATEDB;
+\password opsdesk_app
+CREATE DATABASE opsdesk OWNER opsdesk_app;
+\q
+```
+
+Save that password in `.env` (it is asked without showing it and is not kept in the command history):
+
+```powershell
+$s = Read-Host "opsdesk_app password" -AsSecureString
+$p = [System.Net.NetworkCredential]::new("", $s).Password
+Add-Content -Encoding ascii .env "DJANGO_DB_PASSWORD=$p"
+Remove-Variable p, s
+```
+
+Keep the database private: it should listen only on this computer. Connect as `postgres` again and run this, then restart the PostgreSQL service (needs an administrator PowerShell):
+
+```sql
+ALTER SYSTEM SET listen_addresses = 'localhost';
+```
+
+```powershell
+Restart-Service postgresql-x64-18
+```
+
+## Create the tables, an admin user, and start the server
 
 ```powershell
 python manage.py migrate

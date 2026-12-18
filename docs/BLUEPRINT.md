@@ -1,6 +1,6 @@
 # OpsDesk — Blueprint v2
 
-Status: Phase 1 chal raha hai. Din 1 poora (2026-12-12). UI decisions final (2026-12-13). Din 2 poora (2026-12-16). Agla: Din 3 (PostgreSQL) ya login/organizations (neeche "Build order" dekho)
+Status: Phase 1 chal raha hai. Din 1 poora (2026-12-12). UI decisions final (2026-12-13). Din 2 poora (2026-12-16). Din 3 poora (2026-12-18). Agla: login/organizations (Din 4 se pehle D2 ka faisla)
 Owner: Prince Yadav
 Rakhne ki jagah: project ke andar `docs/BLUEPRINT.md`
 
@@ -217,6 +217,7 @@ Mockup: claude.ai par "OpsDesk UI mockup" (Design artifact). Isme sample data ha
 | 2026-12-12 | Din 1 poora: venv, Django 5.2.20 (LTS), project `config`, `apps/accounts` + Custom User, migrate, superuser, `/admin` login, `.gitignore`, `requirements/base.txt`, pehla commit, GitHub par push (repo `princeyadav08/OpsDesk`, Private) | Haan: `manage.py check` no issues; admin login chala (log mein POST 302 + GET 200); GitHub par venv/db nahi | Git email personal Gmail hai (repo public karne se pehle dobara soch lena) |
 | 2026-12-13 | UI mockup final: light+green default, night mode kala, 3 accent; design alag rakhne ka niyam (D12, D13); `tokens.css` aur `theme.js` ka draft bana | Mockup dekha, code abhi nahi chala | Din 2 abhi baaki |
 | 2026-12-16 | Din 2 poora: `config/settings/` mein base/dev/prod, `config/env.py` (chhota `.env` loader, koi naya package nahi), `.env` (git se ignore) + `.env.example`, nayi SECRET_KEY (purani key repo history mein hai, use ab kabhi use nahi karna), `manage.py` dev settings par aur `wsgi.py`/`asgi.py` prod settings par, `.editorconfig`, `static/css/tokens.css` + `static/js/theme.js`, `README.md`, `docs/BLUEPRINT.md` | Haan. `manage.py check` no issues. `check --deploy` (prod) sirf HSTS ki ek warning, jaan-boojhkar. Bina key ya bina hosts ke saaf error. `runserver`: rocket page (DEBUG=True), admin login: galat password reject, sahi password accept | Branch `day2-settings`; commit aur `main` mein merge baaki tha jab ye likha gaya |
+| 2026-12-16 | Din 3 poora: PostgreSQL 18.7 (EDB installer), database `opsdesk`, alag user `opsdesk_app` (superuser nahi; `CREATEDB` sirf tests ke liye), `psycopg[binary]` 3.3.10 (`requirements/base.txt` mein pinned), `DATABASES` PostgreSQL par (password sirf `.env` ke `DJANGO_DB_PASSWORD` mein, koi default nahi), 19 migrations, naya superuser, `.env.example` aur README update, PostgreSQL sirf `localhost` par sunta hai | Haan. `showmigrations` ke baad `migrate`: 19 OK. `psql \dt`: 10 tables, Owner `opsdesk_app`. Admin login: galat password reject, sahi accept. Port 5432 sirf 127.0.0.1 aur ::1; restart ke baad bhi Django judta hai | Pehla install adhura raha (rollback), uninstaller se hatakar dobara kiya. Purana adhura folder `C:\Program Files\PostgreSQL\18_old_attempt` side mein rakha hai (baad mein hata sakte ho). Login attempt limit abhi nahi (Din 10) |
 
 ## 16. Decision / Change Log
 
@@ -233,3 +234,6 @@ Mockup: claude.ai par "OpsDesk UI mockup" (Design artifact). Isme sample data ha
 | 2026-12-16 | `prod.py`: https redirect, secure cookies, HSTS tabhi jab https poora chalu ho (`DJANGO_HSTS_SECONDS`) | Pehle se bandhi hui HSTS wapas nahi hoti |
 | 2026-12-15 | Build order (tumhare 12-14 aur 12-15 ke faisle): Din 2 -> login/organizations/roles -> live monitoring home page v1 (Summary, Performance, Processes, System Info, Network, Disk, Settings; sirf dekhna, koi remote action nahi) -> tickets. Dev mein Channels ka InMemory layer, production mein Redis | Pichhla order (tickets pehle) isse badal gaya |
 | 2026-12-15 | Privacy sabse upar: har company ka data sirf apne system par rahe. Alert par beep optional (user chalu kare tab). Monitoring 24x7 | Pichhle tools data bahar bhejte the |
+| 2026-12-16 | PostgreSQL 18 (Django 5.2 ko 14 ya upar chahiye; 18 ko 2030 tak updates) aur driver `psycopg` 3 (`psycopg[binary]` 3.3.10, exact pinned) | Stable version, D10 lagu; Django docs ke hisaab se psycopg2 aage hat sakta hai |
+| 2026-12-16 | Django `postgres` superuser se nahi, alag user `opsdesk_app` se chalta hai (`CREATEDB` sirf tests ke liye, production mein hatega). DB password ka koi default nahi | Galti se bhi poore server ko nuksan na pahunche; secrets sirf `.env` mein |
+| 2026-12-16 | PostgreSQL sirf `localhost` par sunta hai (`listen_addresses`), aur `pg_hba` mein sirf local rules hain | Privacy: database network par khula nahi. Har company ka alag server hone par production mein dobara dekhna |

@@ -69,12 +69,16 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 
-# Database (SQLite for now; PostgreSQL comes on Day 3)
+# Database: PostgreSQL. The password comes from the environment (.env), never from code.
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env.get("DJANGO_DB_NAME", "opsdesk"),
+        "USER": env.get("DJANGO_DB_USER", "opsdesk_app"),
+        "PASSWORD": env.get("DJANGO_DB_PASSWORD", required=True),
+        "HOST": env.get("DJANGO_DB_HOST", "localhost"),
+        "PORT": env.get("DJANGO_DB_PORT", "5432"),
     }
 }
 
