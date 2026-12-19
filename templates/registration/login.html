@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sign in - OpsDesk{% endblock %}
+{% block body %}
+  <div class="auth">
+    <section class="auth-intro">
+      <div class="auth-top">
+        <div class="brand">
+          {% include "components/logo.html" %}
+          <span>OpsDesk</span>
+        </div>
+        {% include "components/theme_switch.html" with extra="on-page" %}
+      </div>
+      <div class="auth-pitch">
+        <h1>Every IT problem, tracked until it is fixed.</h1>
+        <p class="muted">Raise a complaint, see who is working on it, and know when it is done. No more WhatsApp messages and Excel sheets.</p>
+        <ul class="ticks">
+          <li><span class="tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Employees raise tickets in a minute</li>
+          <li><span class="tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>IT team assigns and updates status</li>
+          <li><span class="tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>Chat with the person who raised it</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="auth-form">
+      <form method="post" action="{% url 'login' %}" class="card login-card">
+        {% csrf_token %}
+        <div>
+          <h2>Sign in</h2>
+          <p class="muted">Use your OpsDesk account to continue.</p>
+        </div>
+        {% if form.errors %}
+          <div class="alert" role="alert">{% if form.non_field_errors %}{{ form.non_field_errors.0 }}{% else %}Enter your username and password.{% endif %}</div>
+        {% endif %}
+        <div class="field">
+          <label for="id_username">Username</label>
+          <input id="id_username" name="username" type="text" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" autocapitalize="none" autofocus required>
+        </div>
+        <div class="field">
+          <label for="id_password">Password</label>
+          <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn btn-block">Sign in</button>
+        <p class="faint center">Accounts are created by your IT admin.</p>
+      </form>
+    </section>
+  </div>
+{% endblock %}

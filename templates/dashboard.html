@@ -1,0 +1,48 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard - OpsDesk{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+{% if membership %}
+  <section class="stats" aria-label="Summary">
+    <div class="card">
+      <div class="stat-label">Organization</div>
+      <div class="stat-value">{{ membership.organization.name }}</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Your role</div>
+      <div class="stat-value">{{ membership.get_role_display }}</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Active team members</div>
+      <div class="stat-value">{{ team|length }}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Team</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th></tr>
+        </thead>
+        <tbody>
+        {% for member in team %}
+          <tr>
+            <td>{{ member.user.get_full_name|default:member.user.username }}</td>
+            <td>{{ member.user.username }}</td>
+            <td><span class="tag tag-neutral">{{ member.get_role_display }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <p class="faint">Tickets, assets and monitoring will appear here as they are built.</p>
+{% else %}
+  <section class="card">
+    <h2>No organization yet</h2>
+    <p class="muted">Your account is not part of any organization, so there is nothing to show. Ask your IT admin to add you.</p>
+    {% if user.is_superuser %}<p><a href="{% url 'admin:index' %}">Open the admin site</a></p>{% endif %}
+  </section>
+{% endif %}
+{% endblock %}

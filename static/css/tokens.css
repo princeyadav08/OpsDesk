@@ -20,6 +20,23 @@
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-pill: 999px;
+
+  /* Spacing and text sizes */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --text-sm: 0.875rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --page-width: 960px;
+
+  /* Accent swatches on the theme switch buttons (same in every theme) */
+  --swatch-green: #1F6B4A;
+  --swatch-gold: #F5B800;
+  --swatch-blue: #2D6AE3;
 }
 
 /* ---------- LIGHT theme + GREEN accent (default) ---------- */

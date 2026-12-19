@@ -1,0 +1,348 @@
+/*
+  OpsDesk page styles
+  Path: static/css/app.css
+
+  Rule (D12): this file has NO colours, fonts or sizes of its own.
+  Everything comes from var(--...) in tokens.css. To restyle, change tokens.css.
+*/
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+
+h1, h2 { font-family: var(--font-display); line-height: 1.25; margin: 0 0 var(--space-2); }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-lg); }
+p { margin: 0 0 var(--space-3); }
+a { color: var(--accentText); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.center { text-align: center; }
+
+/* ---------- Brand and logo (sidebar, login, top bar) ---------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-lg);
+}
+.logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--logoBg);
+  color: var(--logoFg);
+}
+
+/* ---------- Plain top bar (pages without a sidebar) ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--side);
+  color: var(--sideText);
+  border-bottom: 1px solid var(--sideBorder);
+}
+.page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+/* ---------- Cards, tags, buttons ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  padding: var(--space-5);
+}
+.tag {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.tag-crit { color: var(--crit-fg); background: var(--crit-bg); }
+.tag-high { color: var(--high-fg); background: var(--high-bg); }
+.tag-med { color: var(--med-fg); background: var(--med-bg); }
+.tag-ok { color: var(--ok-fg); background: var(--ok-bg); }
+.tag-neutral { color: var(--neutral-fg); background: var(--neutral-bg); }
+
+.btn {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--onAccent);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.btn-block { display: block; width: 100%; min-height: 46px; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- App shell: sidebar + page ---------- */
+.shell { display: flex; min-height: 100vh; }
+.sidebar {
+  flex: none;
+  width: 248px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+  background: var(--side);
+  color: var(--sideText);
+  border-right: 1px solid var(--sideBorder);
+}
+.org-chip {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--sideBorder);
+  border-radius: var(--radius-sm);
+  color: var(--sideMuted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.nav-list { display: flex; flex-direction: column; gap: var(--space-1); }
+.nav-label {
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--sideMuted);
+  font-size: var(--text-sm);
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--sideText);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.nav-item:hover { background: var(--sideActive); }
+.nav-item[aria-current="page"] { background: var(--sideActive); font-weight: 600; }
+.nav-item:focus-visible { outline: 2px solid var(--sideText); outline-offset: 2px; }
+.sidebar-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* The sidebar is narrow, so its theme buttons are a little tighter to fit on one row. */
+.sidebar .chip { padding: var(--space-1) var(--space-2); }
+.user-chip { display: flex; align-items: center; gap: var(--space-3); }
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--sideActive);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.user-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.user-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-role { color: var(--sideMuted); font-size: var(--text-sm); }
+
+.shell-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.page-head {
+  padding: var(--space-4) var(--space-6);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.page-head h1 { margin: 0; }
+.page-body { padding: var(--space-5) var(--space-6) var(--space-6); }
+.page-body > p { margin-top: var(--space-4); }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.stat-label { color: var(--muted); font-size: var(--text-sm); }
+.stat-value {
+  margin-top: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.table th { color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+.table tbody tr:last-child td { border-bottom: 0; }
+
+/* On a phone the sidebar becomes a block on top of the page. */
+@media (max-width: 800px) {
+  .shell { flex-direction: column; }
+  .sidebar { width: auto; border-right: 0; border-bottom: 1px solid var(--sideBorder); }
+  .page-head { padding: var(--space-4); }
+  .page-body { padding: var(--space-4); }
+}
+
+/* ---------- Login page ---------- */
+.auth { display: flex; flex-wrap: wrap; min-height: 100vh; }
+.auth-intro {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.auth-pitch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 480px;
+  margin: auto 0;
+}
+.auth-pitch h1 { font-size: calc(var(--text-xl) * 1.4); letter-spacing: -0.02em; margin: 0; }
+.auth-pitch p { margin: 0; }
+.ticks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+.ticks li { display: flex; align-items: center; gap: var(--space-3); }
+.tick {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accentSoft);
+  color: var(--accentText);
+}
+.auth-form { flex: 1 1 420px; display: grid; place-items: center; padding: var(--space-6) var(--space-4); }
+.login-card { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 400px; }
+.login-card h2, .login-card p { margin: 0; }
+.field { display: flex; flex-direction: column; gap: var(--space-1); }
+.field label { font-weight: 500; }
+.field input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  color: var(--text);
+  font: inherit;
+}
+.field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.alert {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--crit-bg);
+  color: var(--crit-fg);
+  font-weight: 500;
+}
+
+/* ---------- Theme switch ---------- */
+.theme-switch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--sideBorder);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--sideText);
+  cursor: pointer;
+}
+.chip:hover { background: var(--sideActive); }
+.dot {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--sideText);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.dot-green { background: var(--swatch-green); }
+.dot-gold { background: var(--swatch-gold); }
+.dot-blue { background: var(--swatch-blue); }
+.chip:focus-visible, .dot:focus-visible { outline: 2px solid var(--sideText); outline-offset: 2px; }
+
+/* The button that matches the current choice looks selected. */
+:root[data-theme="light"] [data-theme-set="light"],
+:root[data-theme="dark"] [data-theme-set="dark"] {
+  background: var(--sideActive);
+  font-weight: 600;
+}
+:root[data-accent="green"] .dot-green,
+:root[data-accent="gold"] .dot-gold,
+:root[data-accent="blue"] .dot-blue {
+  outline: 2px solid var(--sideText);
+  outline-offset: 2px;
+}
+
+/* Same switch placed on a normal page background (login) instead of the dark sidebar. */
+.on-page .chip { border-color: var(--border); color: var(--text); }
+.on-page .chip:hover { background: var(--surface2); }
+.on-page .dot { border-color: var(--surface); }
+.on-page .chip:focus-visible, .on-page .dot:focus-visible { outline-color: var(--text); }
+:root[data-theme="light"] .on-page [data-theme-set="light"],
+:root[data-theme="dark"] .on-page [data-theme-set="dark"] {
+  background: var(--surface2);
+}
+:root[data-accent="green"] .on-page .dot-green,
+:root[data-accent="gold"] .on-page .dot-gold,
+:root[data-accent="blue"] .on-page .dot-blue {
+  outline-color: var(--text);
+}

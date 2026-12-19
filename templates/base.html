@@ -1,0 +1,26 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="light" data-accent="green">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OpsDesk{% endblock %}</title>
+  {# theme.js must load here WITHOUT defer, so night mode has no white flash #}
+  <script src="{% static 'js/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+{% block body %}
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true">O</span>
+      <span>OpsDesk</span>
+    </a>
+    {% include "components/theme_switch.html" %}
+  </header>
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+{% endblock %}
+</body>
+</html>

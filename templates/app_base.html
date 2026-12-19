@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+  <div class="shell">
+    {% include "components/sidebar.html" %}
+    <div class="shell-main">
+      <header class="page-head">
+        <h1>{% block page_title %}{% endblock %}</h1>
+      </header>
+      <main class="page-body">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% endblock %}
