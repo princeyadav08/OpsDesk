@@ -45,8 +45,8 @@
           <tbody>
           {% for ticket in page.object_list %}
             <tr>
-              <td class="ticket-id">{{ ticket.code }}</td>
-              <td class="title-cell">{{ ticket.title }}</td>
+              <td class="ticket-id"><a class="row-link" href="{% url 'tickets:detail' ticket.number %}">{{ ticket.code }}</a></td>
+              <td class="title-cell"><a class="row-link" href="{% url 'tickets:detail' ticket.number %}">{{ ticket.title }}</a></td>
               <td>{% include "components/priority_tag.html" %}</td>
               <td>{% include "components/status_tag.html" %}</td>
               <td>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</td>

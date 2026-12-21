@@ -194,7 +194,7 @@ class TicketCreateTests(TicketViewTestCase):
     def test_employee_raises_a_ticket(self):
         self.client.force_login(self.asha)
         response = self.client.post(self.create_url, self.valid_data(), follow=True)
-        self.assertRedirects(response, "/tickets/")
+        self.assertRedirects(response, "/tickets/1004/")
         self.assertContains(response, "OPS-1004 created")
         ticket = Ticket.objects.get(title="Monitor flickers")
         self.assertEqual(ticket.organization, self.acme)

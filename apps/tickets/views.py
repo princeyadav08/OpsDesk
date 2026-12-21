@@ -1,6 +1,8 @@
 """
 Ticket pages. Every page works inside the company the user is working in now,
 and starts from visible_tickets(), so nobody sees another company's tickets.
+A ticket that is not visible to the person is shown as "not found" (404), never as "forbidden",
+so its existence is not revealed.
 """
 
 from urllib.parse import urlencode
@@ -10,15 +12,19 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.shortcuts import redirect, render
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST, require_safe
 
 from apps.organizations.context import get_current_membership
 
-from .access import can_create_tickets, visible_tickets
-from .forms import TicketForm
-from .models import Ticket
+from .access import can_comment_on, can_create_tickets, can_manage_tickets, visible_tickets
+from .forms import CommentForm, TicketForm, TicketManageForm
+from .models import Ticket, TicketComment
 
 PAGE_SIZE = 15
+LARGEST_NUMBER = 2_000_000_000  # keeps a silly address like /tickets/99999999999999999999/ a clean 404
 
 
 @login_required
@@ -100,8 +106,81 @@ def ticket_create(request):
         if form.is_valid():
             ticket = form.save()
             messages.success(request, f"Ticket {ticket.code} created.")
-            return redirect("tickets:list")
+            return redirect("tickets:detail", number=ticket.number)
     else:
         form = TicketForm(instance=ticket)
 
     return render(request, "tickets/ticket_form.html", {"form": form})
+
+
+def _get_ticket(request, membership, number):
+    """The ticket with this number in the current company, if this person may see it."""
+    if number > LARGEST_NUMBER:
+        raise Http404
+    tickets = visible_tickets(request.user, membership).select_related("requester", "assignee")
+    return get_object_or_404(tickets, number=number)
+
+
+def _detail_page(request, membership, ticket, comment_form=None, manage_form=None):
+    """Draw the ticket page. A form that failed is passed in so its errors are shown."""
+    can_manage = can_manage_tickets(membership)
+    if manage_form is None and can_manage:
+        manage_form = TicketManageForm(instance=ticket, organization=membership.organization)
+    if comment_form is None and can_comment_on(membership, ticket):
+        comment_form = CommentForm()
+    return render(
+        request,
+        "tickets/ticket_detail.html",
+        {
+            "ticket": ticket,
+            "comments": ticket.comments.select_related("author"),
+            "comment_form": comment_form,
+            "manage_form": manage_form,
+            "can_manage": can_manage,
+        },
+    )
+
+
+@login_required
+@require_safe
+def ticket_detail(request, number):
+    membership = get_current_membership(request)
+    if membership is None:
+        return redirect("home")
+    ticket = _get_ticket(request, membership, number)
+    return _detail_page(request, membership, ticket)
+
+
+@login_required
+@require_POST
+def ticket_comment(request, number):
+    membership = get_current_membership(request)
+    if membership is None:
+        return redirect("home")
+    ticket = _get_ticket(request, membership, number)
+    if not can_comment_on(membership, ticket):
+        raise PermissionDenied
+
+    form = CommentForm(request.POST, instance=TicketComment(ticket=ticket, author=request.user))
+    if form.is_valid():
+        form.save()
+        return redirect(reverse("tickets:detail", kwargs={"number": ticket.number}) + "#conversation")
+    return _detail_page(request, membership, ticket, comment_form=form)
+
+
+@login_required
+@require_POST
+def ticket_update(request, number):
+    membership = get_current_membership(request)
+    if membership is None:
+        return redirect("home")
+    ticket = _get_ticket(request, membership, number)
+    if not can_manage_tickets(membership):
+        raise PermissionDenied
+
+    form = TicketManageForm(request.POST, instance=ticket, organization=membership.organization)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Ticket {ticket.code} updated.")
+        return redirect("tickets:detail", number=ticket.number)
+    return _detail_page(request, membership, ticket, manage_form=form)

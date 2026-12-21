@@ -1,0 +1,98 @@
+{% extends "app_base.html" %}
+{% block title %}{{ ticket.code }} - OpsDesk{% endblock %}
+{% block page_title %}{{ ticket.code }}{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'tickets:list' %}">&larr; All tickets</a>
+
+  <div class="detail">
+    <div class="detail-main">
+      <section class="card">
+        <div class="detail-title">
+          <h2>{{ ticket.title }}</h2>
+          {% include "components/priority_tag.html" %}
+          {% include "components/status_tag.html" %}
+        </div>
+        <p class="description">{{ ticket.description|linebreaksbr }}</p>
+      </section>
+
+      <section class="card" id="conversation">
+        <h2>Conversation</h2>
+        {% if comments %}
+          <ul class="thread">
+            {% for comment in comments %}
+              <li class="comment{% if comment.author == ticket.requester %} comment-requester{% endif %}">
+                <div class="comment-head">
+                  <span class="comment-author">{{ comment.author.get_full_name|default:comment.author.username }}</span>
+                  <span class="comment-time">{{ comment.created_at|date:"d M Y, H:i" }}</span>
+                </div>
+                <p class="comment-body">{{ comment.body|linebreaksbr }}</p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No replies yet.</p>
+        {% endif %}
+
+        {% if comment_form %}
+          <form class="comment-form" method="post" action="{% url 'tickets:comment' ticket.number %}">
+            {% csrf_token %}
+            <div class="field">
+              <label for="{{ comment_form.body.id_for_label }}">Add a reply</label>
+              {{ comment_form.body }}
+              {% if comment_form.body.errors %}<p class="field-error">{{ comment_form.body.errors.0 }}</p>{% endif %}
+            </div>
+            <button type="submit" class="btn">Send reply</button>
+          </form>
+        {% elif ticket.status == 'closed' %}
+          <p class="muted">This ticket is closed.{% if can_manage %} Change its status to open it again.{% endif %}</p>
+        {% else %}
+          <p class="muted">You have view-only access, so you cannot reply.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="detail-side">
+      <section class="card">
+        <h2>Details</h2>
+        <dl class="facts">
+          <div class="fact"><dt>Status</dt><dd>{% include "components/status_tag.html" %}</dd></div>
+          <div class="fact"><dt>Priority</dt><dd>{% include "components/priority_tag.html" %}</dd></div>
+          <div class="fact"><dt>Raised by</dt><dd>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</dd></div>
+          <div class="fact"><dt>Assigned to</dt><dd>{% if ticket.assignee %}{{ ticket.assignee.get_full_name|default:ticket.assignee.username }}{% else %}<span class="faint">Unassigned</span>{% endif %}</dd></div>
+          <div class="fact"><dt>Created</dt><dd>{{ ticket.created_at|date:"d M Y, H:i" }}</dd></div>
+          <div class="fact"><dt>Last update</dt><dd>{{ ticket.updated_at|date:"d M Y, H:i" }}</dd></div>
+        </dl>
+      </section>
+
+      {% if manage_form %}
+        <section class="card">
+          <h2>Manage</h2>
+          <form class="side-form" method="post" action="{% url 'tickets:update' ticket.number %}">
+            {% csrf_token %}
+            {% if manage_form.non_field_errors %}<div class="alert">{{ manage_form.non_field_errors.0 }}</div>{% endif %}
+
+            <div class="field">
+              <label for="{{ manage_form.status.id_for_label }}">Status</label>
+              {{ manage_form.status }}
+              {% if manage_form.status.errors %}<p class="field-error">{{ manage_form.status.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="field">
+              <label for="{{ manage_form.priority.id_for_label }}">Priority</label>
+              {{ manage_form.priority }}
+              {% if manage_form.priority.errors %}<p class="field-error">{{ manage_form.priority.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="field">
+              <label for="{{ manage_form.assignee.id_for_label }}">Assigned to</label>
+              {{ manage_form.assignee }}
+              {% if manage_form.assignee.errors %}<p class="field-error">{{ manage_form.assignee.errors.0 }}</p>{% endif %}
+            </div>
+
+            <button type="submit" class="btn">Save changes</button>
+          </form>
+        </section>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

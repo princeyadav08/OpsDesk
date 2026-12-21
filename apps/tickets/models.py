@@ -70,11 +70,14 @@ class Ticket(OrganizationOwnedModel):
         return f"{self.code} {self.title}"
 
     def clean(self):
-        """The requester and the assignee must be active members of this ticket's company."""
+        """The requester (when raised) and the assignee must be active members of this ticket's company."""
         super().clean()
         if not self.organization_id:
             return
-        for field in ("requester", "assignee"):
+        # The requester is checked only when the ticket is raised. If that person leaves the
+        # company later, their old tickets can still be updated by the IT team.
+        fields = ("requester", "assignee") if self._state.adding else ("assignee",)
+        for field in fields:
             user_id = getattr(self, field + "_id")
             if user_id is None:
                 continue
