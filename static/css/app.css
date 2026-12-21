@@ -522,3 +522,42 @@ a.btn { text-decoration: none; }
 @media (max-width: 900px) {
   .detail { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Dashboard and Users ---------- */
+.toolbar p { margin: 0; }
+a.stat-link { display: block; color: inherit; text-decoration: none; }
+a.stat-link:hover { border-color: var(--accent); }
+a.stat-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page-body > .card-flush + .card-flush,
+.form-card + .form-card { margin-top: var(--space-4); }
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-2);
+}
+.section-head h2 { margin: 0; }
+.empty-note { margin: 0; padding: var(--space-2) var(--space-5) var(--space-5); }
+
+.field-check { flex-direction: row; align-items: center; gap: var(--space-3); }
+.field-check input { width: 20px; height: 20px; flex: none; }
+.helptext { color: var(--muted); font-size: var(--text-sm); }
+.helptext ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+.form-card h2 { margin-top: 0; }
+.form-card .facts { margin-bottom: var(--space-4); }
+/* Keeps the hidden label inside the scrolling table box, so it cannot widen the page. */
+.table-wrap { position: relative; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

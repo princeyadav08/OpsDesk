@@ -3,41 +3,79 @@
 {% block page_title %}Dashboard{% endblock %}
 {% block content %}
 {% if membership %}
-  <section class="stats" aria-label="Summary">
-    <div class="card">
-      <div class="stat-label">Organization</div>
-      <div class="stat-value">{{ membership.organization.name }}</div>
-    </div>
-    <div class="card">
-      <div class="stat-label">Your role</div>
-      <div class="stat-value">{{ membership.get_role_display }}</div>
-    </div>
-    <div class="card">
-      <div class="stat-label">Active team members</div>
-      <div class="stat-value">{{ team|length }}</div>
-    </div>
+  <div class="toolbar">
+    <p class="muted">Working in <strong>{{ membership.organization.name }}</strong> as <strong>{{ membership.get_role_display }}</strong>.{% if own_only %} You see only the tickets you raised.{% endif %}</p>
+    {% if can_create %}<a class="btn" href="{% url 'tickets:create' %}">New ticket</a>{% endif %}
+  </div>
+
+  <section class="stats" aria-label="Ticket summary">
+    {% for stat in stats %}
+      <a class="card stat-link" href="{% url 'tickets:list' %}?status={{ stat.value }}">
+        <div class="stat-label">{{ stat.label }}</div>
+        <div class="stat-value">{{ stat.count }}</div>
+      </a>
+    {% endfor %}
   </section>
 
-  <section class="card">
-    <h2>Team</h2>
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th></tr>
-        </thead>
-        <tbody>
-        {% for member in team %}
-          <tr>
-            <td>{{ member.user.get_full_name|default:member.user.username }}</td>
-            <td>{{ member.user.username }}</td>
-            <td><span class="tag tag-neutral">{{ member.get_role_display }}</span></td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+  <section class="card card-flush" aria-label="Recent tickets">
+    <div class="section-head">
+      <h2>Recent tickets</h2>
+      <a class="btn btn-quiet" href="{% url 'tickets:list' %}">View all ({{ total }})</a>
     </div>
+    {% if recent %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Title</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Assigned to</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for ticket in recent %}
+            <tr>
+              <td class="ticket-id"><a class="row-link" href="{% url 'tickets:detail' ticket.number %}">{{ ticket.code }}</a></td>
+              <td class="title-cell"><a class="row-link" href="{% url 'tickets:detail' ticket.number %}">{{ ticket.title }}</a></td>
+              <td>{% include "components/priority_tag.html" %}</td>
+              <td>{% include "components/status_tag.html" %}</td>
+              <td>{% if ticket.assignee %}{{ ticket.assignee.get_full_name|default:ticket.assignee.username }}{% else %}<span class="faint">Unassigned</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted empty-note">No tickets yet.{% if can_create %} Use New ticket to raise the first one.{% endif %}</p>
+    {% endif %}
   </section>
-  <p class="faint">Tickets, assets and monitoring will appear here as they are built.</p>
+
+  {% if team %}
+    <section class="card card-flush" aria-label="Team">
+      <div class="section-head">
+        <h2>Team ({{ team|length }})</h2>
+        {% if membership.role == "org_admin" %}<a class="btn btn-quiet" href="{% url 'users:list' %}">Manage users</a>{% endif %}
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th></tr>
+          </thead>
+          <tbody>
+          {% for member in team %}
+            <tr>
+              <td>{{ member.user.get_full_name|default:member.user.username }}</td>
+              <td>{{ member.user.username }}</td>
+              <td><span class="tag tag-neutral">{{ member.get_role_display }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
 {% else %}
   <section class="card">
     <h2>No organization yet</h2>

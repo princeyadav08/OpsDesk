@@ -1,0 +1,38 @@
+{% extends "app_base.html" %}
+{% block title %}Users - OpsDesk{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block content %}
+  <div class="toolbar">
+    <p class="muted">People who can sign in to <strong>{{ current_membership.organization.name }}</strong>.</p>
+    <a class="btn" href="{% url 'users:create' %}">Add user</a>
+  </div>
+
+  <section class="card card-flush" aria-label="Users">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Username</th>
+            <th scope="col">E-mail</th>
+            <th scope="col">Role</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for member in members %}
+          <tr>
+            <td>{{ member.user.get_full_name|default:member.user.username }}{% if member.user == request.user %} <span class="faint">(you)</span>{% endif %}</td>
+            <td>{{ member.user.username }}</td>
+            <td>{{ member.user.email|default:"-" }}</td>
+            <td><span class="tag tag-neutral">{{ member.get_role_display }}</span></td>
+            <td>{% if member.is_active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-neutral">Inactive</span>{% endif %}</td>
+            <td><a class="row-link" href="{% url 'users:edit' member.pk %}">Edit</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

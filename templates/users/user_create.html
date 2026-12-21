@@ -1,0 +1,18 @@
+{% extends "app_base.html" %}
+{% block title %}Add user - OpsDesk{% endblock %}
+{% block page_title %}Add user{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'users:list' %}">&larr; All users</a>
+  <section class="card form-card">
+    <p class="muted">The new person will belong to <strong>{{ current_membership.organization.name }}</strong> only. Type a starting password and tell it to them in person; they can change it after signing in.</p>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+      {% include "components/form_fields.html" %}
+      <div class="form-actions">
+        <button type="submit" class="btn">Create user</button>
+        <a class="btn btn-quiet" href="{% url 'users:list' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
