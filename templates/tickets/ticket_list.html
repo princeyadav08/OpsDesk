@@ -1,0 +1,84 @@
+{% extends "app_base.html" %}
+{% block title %}Tickets - OpsDesk{% endblock %}
+{% block page_title %}Tickets{% endblock %}
+{% block content %}
+  <div class="toolbar">
+    <nav class="tabs" aria-label="Ticket status">
+      {% for tab in tabs %}
+        <a class="tab" href="?{{ tab.query }}"{% if tab.value == status %} aria-current="page"{% endif %}>
+          <span>{{ tab.label }}</span><span class="tab-count">{{ tab.count }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    {% if can_create %}
+      <a class="btn" href="{% url 'tickets:create' %}">New ticket</a>
+    {% endif %}
+  </div>
+
+  <form class="filters" method="get" action="{% url 'tickets:list' %}">
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search by title or ID, for example OPS-1001" aria-label="Search tickets">
+    <select name="priority" aria-label="Priority">
+      <option value="">All priorities</option>
+      {% for p in priorities %}
+        <option value="{{ p.value }}"{% if p.value == priority %} selected{% endif %}>{{ p.label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-quiet">Filter</button>
+  </form>
+
+  {% if page.object_list %}
+    <section class="card card-flush" aria-label="Ticket list">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Title</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Raised by</th>
+              <th scope="col">Assigned to</th>
+              <th scope="col">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for ticket in page.object_list %}
+            <tr>
+              <td class="ticket-id">{{ ticket.code }}</td>
+              <td class="title-cell">{{ ticket.title }}</td>
+              <td>{% include "components/priority_tag.html" %}</td>
+              <td>{% include "components/status_tag.html" %}</td>
+              <td>{{ ticket.requester.get_full_name|default:ticket.requester.username }}</td>
+              <td>{% if ticket.assignee %}{{ ticket.assignee.get_full_name|default:ticket.assignee.username }}{% else %}<span class="faint">Unassigned</span>{% endif %}</td>
+              <td>{{ ticket.created_at|date:"d M Y" }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pages">
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        <span class="pager-links">
+          {% if page.has_previous %}<a class="btn btn-quiet" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+          {% if page.has_next %}<a class="btn btn-quiet" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+        </span>
+      </nav>
+    {% endif %}
+  {% else %}
+    <section class="card empty">
+      {% if filtered %}
+        <h2>No tickets match</h2>
+        <p class="muted">Try a different search or filter.</p>
+        <a class="btn btn-quiet" href="{% url 'tickets:list' %}">Clear filters</a>
+      {% else %}
+        <h2>No tickets yet</h2>
+        <p class="muted">Raised problems will show up here, with their status and who is working on them.</p>
+        {% if can_create %}<a class="btn" href="{% url 'tickets:create' %}">Raise the first ticket</a>{% endif %}
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

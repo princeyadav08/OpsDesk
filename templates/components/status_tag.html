@@ -1,0 +1,1 @@
+<span class="tag {% if ticket.status == 'in_progress' %}tag-accent{% elif ticket.status == 'resolved' %}tag-ok{% else %}tag-neutral{% endif %}">{{ ticket.get_status_display }}</span>

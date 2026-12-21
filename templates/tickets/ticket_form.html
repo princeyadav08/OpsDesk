@@ -1,0 +1,35 @@
+{% extends "app_base.html" %}
+{% block title %}New ticket - OpsDesk{% endblock %}
+{% block page_title %}New ticket{% endblock %}
+{% block content %}
+  <section class="card form-card">
+    <p class="muted">This ticket will be raised in <strong>{{ current_membership.organization.name }}</strong>.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert">{{ form.non_field_errors.0 }}</div>{% endif %}
+
+      <div class="field">
+        <label for="{{ form.title.id_for_label }}">Title</label>
+        {{ form.title }}
+        {% if form.title.errors %}<p class="field-error">{{ form.title.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.priority.id_for_label }}">Priority</label>
+        {{ form.priority }}
+        {% if form.priority.errors %}<p class="field-error">{{ form.priority.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.description.id_for_label }}">Describe the problem</label>
+        {{ form.description }}
+        {% if form.description.errors %}<p class="field-error">{{ form.description.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn">Create ticket</button>
+        <a class="btn btn-quiet" href="{% url 'tickets:list' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

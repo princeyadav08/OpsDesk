@@ -1,0 +1,1 @@
+<span class="tag {% if ticket.priority == 'critical' %}tag-crit{% elif ticket.priority == 'high' %}tag-high{% elif ticket.priority == 'medium' %}tag-med{% else %}tag-neutral{% endif %}">{{ ticket.get_priority_display }}</span>
