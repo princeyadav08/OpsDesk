@@ -1,0 +1,121 @@
+/*
+  OpsDesk dashboard: refreshes the numbers and charts without reloading the page.
+  Path: static/js/dashboard.js
+
+  It asks the server (the address in data-stats-url) for fresh numbers every few seconds
+  while this tab is open and visible, and updates what is on the page.
+  It needs no library and contacts only your own OpsDesk server.
+  If the server cannot be reached, the page simply keeps showing the last numbers.
+*/
+(function () {
+  "use strict";
+
+  var root = document.querySelector("[data-dashboard]");
+  if (!root) { return; }
+
+  var url = root.getAttribute("data-stats-url");
+  var INTERVAL = 15000;
+  var lastTotal = null;
+  var timer = null;
+  var busy = false;
+
+  function find(attribute, value) {
+    return root.querySelector("[" + attribute + '="' + value + '"]');
+  }
+  function setText(node, text) {
+    if (node && node.textContent !== String(text)) { node.textContent = String(text); }
+  }
+  function setLive(text, offline) {
+    var line = root.querySelector("[data-live]");
+    if (!line) { return; }
+    line.classList.toggle("is-offline", !!offline);
+    var label = line.querySelector("[data-live-text]");
+    if (label) { label.textContent = text; }
+  }
+
+  function showBars(kind, items) {
+    items.forEach(function (item) {
+      var key = kind + ":" + item.value;
+      var bar = find("data-bar", key);
+      if (bar) { bar.setAttribute("width", item.width); }
+      setText(find("data-bar-count", key), item.count);
+    });
+  }
+
+  function showDays(days) {
+    days.forEach(function (day) {
+      var column = find("data-day", day.date);
+      if (column) {
+        column.setAttribute("y", day.y);
+        column.setAttribute("height", day.height);
+      }
+      var count = find("data-day-count", day.date);
+      if (count) {
+        count.setAttribute("y", day.text_y);
+        setText(count, day.count);
+      }
+    });
+  }
+
+  function notice(total) {
+    if (lastTotal !== null && total > lastTotal) {
+      var line = root.querySelector("[data-live]");
+      if (line && !root.querySelector("[data-new-ticket]")) {
+        var note = document.createElement("a");
+        note.className = "live-new";
+        note.setAttribute("data-new-ticket", "");
+        note.href = window.location.pathname;
+        note.textContent = "A new ticket arrived. Reload to see it in the list.";
+        line.appendChild(note);
+      }
+    }
+    lastTotal = total;
+  }
+
+  function show(data) {
+    data.status.forEach(function (item) { setText(find("data-stat", item.value), item.count); });
+    if (data.workload) {
+      setText(find("data-workload", "unassigned"), data.workload.unassigned);
+      setText(find("data-workload", "mine"), data.workload.mine);
+    }
+    showBars("status", data.status);
+    showBars("priority", data.priority);
+    showDays(data.days);
+    setText(root.querySelector("[data-total]"), data.total);
+    notice(data.total);
+  }
+
+  function refresh() {
+    if (busy || document.hidden) { return; }
+    busy = true;
+    fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+      .then(function (response) {
+        var type = response.headers.get("Content-Type") || "";
+        if (!response.ok || type.indexOf("application/json") === -1) {
+          throw new Error("not json");  // for example the login page after the session ended
+        }
+        return response.json();
+      })
+      .then(function (data) {
+        show(data);
+        setLive("Live \u00b7 updated " + data.updated, false);
+      })
+      .catch(function () {
+        setLive("Offline \u00b7 showing the last numbers, trying again", true);
+      })
+      .then(function () { busy = false; });
+  }
+
+  function start() {
+    if (timer === null) { timer = window.setInterval(refresh, INTERVAL); }
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { refresh(); }
+  });
+
+  // The first numbers are already in the page; remember the total to notice new tickets.
+  var first = root.querySelector("[data-total]");
+  if (first) { lastTotal = parseInt(first.textContent, 10) || 0; }
+  start();
+})();

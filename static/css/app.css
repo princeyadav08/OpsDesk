@@ -561,3 +561,76 @@ a.stat-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   white-space: nowrap;
   border: 0;
 }
+
+/* ---------- Dashboard charts ---------- */
+[data-dashboard] + .card-flush { margin-top: var(--space-4); }
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.chart-card h2 { margin: 0 0 var(--space-4); }
+.chart-wide { grid-column: 1 / -1; }
+
+.bars { display: flex; flex-direction: column; gap: var(--space-3); }
+.bar-row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--space-3);
+}
+.bar-label { color: var(--muted); font-size: var(--text-sm); }
+.bar-count { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar-svg {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.bar-track { fill: var(--surface2); }
+.bar-fill { fill: var(--accent); }
+.fill-open { fill: var(--text); }
+.fill-in_progress { fill: var(--med-fg); }
+.fill-resolved { fill: var(--ok-fg); }
+.fill-closed { fill: var(--faint); }
+.fill-critical { fill: var(--crit-fg); }
+.fill-high { fill: var(--high-fg); }
+.fill-medium { fill: var(--med-fg); }
+.fill-low { fill: var(--neutral-fg); }
+
+.column-svg { display: block; width: 100%; max-width: 520px; height: auto; }
+.column-axis { stroke: var(--border); stroke-width: 1; }
+.column-fill { fill: var(--accent); }
+.column-count { fill: var(--text); font-size: 15px; font-weight: 600; }
+.column-label { fill: var(--muted); font-size: 13px; }
+
+.live-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok-fg);
+}
+.live-note.is-offline .live-dot { background: var(--faint); }
+.live-new { font-weight: 600; }
+.scope-note { margin: 0 0 var(--space-4); }
+
+@media (max-width: 700px) {
+  .charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+}
+@media (max-width: 480px) {
+  .bar-row { grid-template-columns: 5.2rem minmax(0, 1fr) 2rem; gap: var(--space-2); }
+}

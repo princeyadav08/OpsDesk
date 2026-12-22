@@ -11,6 +11,8 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    # The same numbers as the dashboard, as JSON. The dashboard asks for it every few seconds.
+    path('dashboard/stats/', views.dashboard_stats_json, name='dashboard_stats'),
     path('login/', auth_views.LoginView.as_view(redirect_authenticated_user=True), name='login'),
     # Logout only works with POST (a button in a form), as Django 5 requires.
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),

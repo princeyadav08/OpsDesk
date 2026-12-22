@@ -1,4 +1,5 @@
 {% extends "app_base.html" %}
+{% load static %}
 {% block title %}Dashboard - OpsDesk{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 {% block content %}
@@ -8,19 +9,82 @@
     {% if can_create %}<a class="btn" href="{% url 'tickets:create' %}">New ticket</a>{% endif %}
   </div>
 
+  <div data-dashboard data-stats-url="{% url 'dashboard_stats' %}">
+
   <section class="stats" aria-label="Ticket summary">
     {% for stat in stats %}
       <a class="card stat-link" href="{% url 'tickets:list' %}?status={{ stat.value }}">
         <div class="stat-label">{{ stat.label }}</div>
-        <div class="stat-value">{{ stat.count }}</div>
+        <div class="stat-value" data-stat="{{ stat.value }}">{{ stat.count }}</div>
       </a>
     {% endfor %}
   </section>
 
+  {% if charts.workload %}
+    <section class="stats" aria-label="Your workload">
+      <a class="card stat-link" href="{% url 'tickets:list' %}?status=active&amp;assignee=none">
+        <div class="stat-label">Unassigned (still active)</div>
+        <div class="stat-value" data-workload="unassigned">{{ charts.workload.unassigned }}</div>
+      </a>
+      <a class="card stat-link" href="{% url 'tickets:list' %}?status=active&amp;assignee=me">
+        <div class="stat-label">Assigned to me (still active)</div>
+        <div class="stat-value" data-workload="mine">{{ charts.workload.mine }}</div>
+      </a>
+    </section>
+  {% endif %}
+
+  <section class="charts" aria-label="Charts">
+    <div class="card chart-card">
+      <h2>By status</h2>
+      <div class="bars">
+        {% for item in charts.status %}
+          <div class="bar-row">
+            <span class="bar-label">{{ item.label }}</span>
+            <svg class="bar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <rect class="bar-track" x="0" y="0" width="100" height="8"></rect>
+              <rect class="bar-fill fill-{{ item.value }}" data-bar="status:{{ item.value }}" x="0" y="0" width="{{ item.width }}" height="8"></rect>
+            </svg>
+            <span class="bar-count" data-bar-count="status:{{ item.value }}">{{ item.count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <h2>By priority</h2>
+      <div class="bars">
+        {% for item in charts.priority %}
+          <div class="bar-row">
+            <span class="bar-label">{{ item.label }}</span>
+            <svg class="bar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <rect class="bar-track" x="0" y="0" width="100" height="8"></rect>
+              <rect class="bar-fill fill-{{ item.value }}" data-bar="priority:{{ item.value }}" x="0" y="0" width="{{ item.width }}" height="8"></rect>
+            </svg>
+            <span class="bar-count" data-bar-count="priority:{{ item.value }}">{{ item.count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card chart-card chart-wide">
+      <h2>Raised in the last 7 days</h2>
+      <svg class="column-svg" viewBox="0 0 408 120" role="img" aria-label="Tickets raised per day over the last 7 days">
+        <line class="column-axis" x1="0" y1="90" x2="408" y2="90"></line>
+        {% for day in charts.days %}
+          <rect class="column-fill" data-day="{{ day.date }}" x="{{ day.x }}" y="{{ day.y }}" width="40" height="{{ day.height }}" rx="3"><title>{{ day.title }}</title></rect>
+          <text class="column-count" data-day-count="{{ day.date }}" x="{{ day.cx }}" y="{{ day.text_y }}" text-anchor="middle">{{ day.count }}</text>
+          <text class="column-label" x="{{ day.cx }}" y="108" text-anchor="middle">{{ day.label }}</text>
+        {% endfor %}
+      </svg>
+    </div>
+  </section>
+
+  <p class="live-note" data-live><span class="live-dot" aria-hidden="true"></span><span data-live-text>Live &middot; updated {{ charts.updated }}</span></p>
+
   <section class="card card-flush" aria-label="Recent tickets">
     <div class="section-head">
       <h2>Recent tickets</h2>
-      <a class="btn btn-quiet" href="{% url 'tickets:list' %}">View all ({{ total }})</a>
+      <a class="btn btn-quiet" href="{% url 'tickets:list' %}">View all (<span data-total>{{ total }}</span>)</a>
     </div>
     {% if recent %}
       <div class="table-wrap">
@@ -52,6 +116,8 @@
     {% endif %}
   </section>
 
+  </div>
+
   {% if team %}
     <section class="card card-flush" aria-label="Team">
       <div class="section-head">
@@ -76,6 +142,7 @@
       </div>
     </section>
   {% endif %}
+  <script src="{% static 'js/dashboard.js' %}" defer></script>
 {% else %}
   <section class="card">
     <h2>No organization yet</h2>

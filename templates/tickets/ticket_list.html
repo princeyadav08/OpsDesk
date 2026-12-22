@@ -17,6 +17,7 @@
 
   <form class="filters" method="get" action="{% url 'tickets:list' %}">
     <input type="hidden" name="status" value="{{ status }}">
+    <input type="hidden" name="assignee" value="{{ assignee }}">
     <input type="search" name="q" value="{{ q }}" placeholder="Search by title or ID, for example OPS-1001" aria-label="Search tickets">
     <select name="priority" aria-label="Priority">
       <option value="">All priorities</option>
@@ -26,6 +27,10 @@
     </select>
     <button type="submit" class="btn btn-quiet">Filter</button>
   </form>
+
+  {% if scope_note %}
+    <p class="muted scope-note">Showing {{ scope_note }}. <a href="{% url 'tickets:list' %}">Clear filters</a></p>
+  {% endif %}
 
   {% if page.object_list %}
     <section class="card card-flush" aria-label="Ticket list">

@@ -22,9 +22,11 @@ from apps.organizations.context import get_current_membership
 from .access import can_comment_on, can_create_tickets, can_manage_tickets, visible_tickets
 from .forms import CommentForm, TicketForm, TicketManageForm
 from .models import Ticket, TicketComment
+from .stats import ACTIVE as ACTIVE_STATUSES
 
 PAGE_SIZE = 15
 LARGEST_NUMBER = 2_000_000_000  # keeps a silly address like /tickets/99999999999999999999/ a clean 404
+ACTIVE_FILTER = "active"  # not a real status: open and in progress together (the dashboard links use it)
 
 
 @login_required
@@ -38,15 +40,18 @@ def ticket_list(request):
     # Filters come from the address (?status=open&priority=high&q=printer).
     # Anything unknown is ignored instead of causing an error.
     status = request.GET.get("status", "")
-    if status not in Ticket.Status.values:
+    if status not in Ticket.Status.values and status != ACTIVE_FILTER:
         status = ""
     priority = request.GET.get("priority", "")
     if priority not in Ticket.Priority.values:
         priority = ""
+    assignee = request.GET.get("assignee", "")
+    if assignee not in ("none", "me"):
+        assignee = ""
     q = request.GET.get("q", "").strip()[:100]
 
     def query_string(status_value):
-        params = {"status": status_value, "q": q, "priority": priority}
+        params = {"status": status_value, "q": q, "priority": priority, "assignee": assignee}
         return urlencode({key: value for key, value in params.items() if value})
 
     counts = dict(base.order_by().values_list("status").annotate(n=Count("id")))
@@ -59,8 +64,14 @@ def ticket_list(request):
         )
 
     tickets = base.select_related("requester", "assignee")
-    if status:
+    if status == ACTIVE_FILTER:
+        tickets = tickets.filter(status__in=ACTIVE_STATUSES)
+    elif status:
         tickets = tickets.filter(status=status)
+    if assignee == "none":
+        tickets = tickets.filter(assignee__isnull=True)
+    elif assignee == "me":
+        tickets = tickets.filter(assignee=request.user)
     if priority:
         tickets = tickets.filter(priority=priority)
     if q:
@@ -69,6 +80,14 @@ def ticket_list(request):
         if digits.isdecimal() and len(digits) <= 9:
             match |= Q(number=int(digits))
         tickets = tickets.filter(match)
+
+    scope_note = ""
+    if status == ACTIVE_FILTER or assignee:
+        scope_note = "active tickets (open or in progress)" if status == ACTIVE_FILTER else "tickets"
+        if assignee == "none":
+            scope_note += " that are not assigned to anyone"
+        elif assignee == "me":
+            scope_note += " that are assigned to you"
 
     paginator = Paginator(tickets.order_by("-created_at", "-id"), PAGE_SIZE)
     page = paginator.get_page(request.GET.get("page"))
@@ -82,7 +101,9 @@ def ticket_list(request):
             "status": status,
             "priority": priority,
             "q": q,
-            "filtered": bool(status or priority or q),
+            "assignee": assignee,
+            "scope_note": scope_note,
+            "filtered": bool(status or priority or q or assignee),
             "priorities": [{"value": v, "label": label} for v, label in Ticket.Priority.choices],
             "querystring": query_string(status),
             "can_create": can_create_tickets(membership),
