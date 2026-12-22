@@ -180,6 +180,7 @@ class DashboardJsonTests(ChartTestCase):
         self.assertEqual(data["total"], 2)
         self.assertEqual({item["value"]: item["count"] for item in data["status"]}["in_progress"], 1)
         self.assertEqual(data["workload"], {"unassigned": 1, "mine": 1})
+        self.assertEqual(data["user"], self.ben.pk)  # tells the page whose numbers these are
         self.assertEqual(len(data["days"]), DAYS)
         self.assertNotIn("Not for Acme", response.content.decode())
 
@@ -209,6 +210,7 @@ class DashboardJsonTests(ChartTestCase):
         page = self.client.get(reverse("home")).context["charts"]
         data = self.client.get(self.url).json()
         page["updated"] = data["updated"] = ""  # only the clock may differ
+        self.assertEqual(data.pop("user"), self.ben.pk)
         self.assertEqual(page, data)
 
 
@@ -218,6 +220,7 @@ class DashboardPageChartTests(ChartTestCase):
         self.client.force_login(self.ben)
         response = self.client.get(reverse("home"))
         self.assertContains(response, 'data-stats-url="/dashboard/stats/"')
+        self.assertContains(response, 'data-user="%d"' % self.ben.pk)
         self.assertContains(response, "By status")
         self.assertContains(response, "By priority")
         self.assertContains(response, "Raised in the last 7 days")

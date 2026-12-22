@@ -14,10 +14,12 @@
   if (!root) { return; }
 
   var url = root.getAttribute("data-stats-url");
+  var who = root.getAttribute("data-user");
   var INTERVAL = 15000;
   var lastTotal = null;
   var timer = null;
   var busy = false;
+  var stopped = false;
 
   function find(attribute, value) {
     return root.querySelector("[" + attribute + '="' + value + '"]');
@@ -86,7 +88,7 @@
   }
 
   function refresh() {
-    if (busy || document.hidden) { return; }
+    if (stopped || busy || document.hidden) { return; }
     busy = true;
     fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
       .then(function (response) {
@@ -97,6 +99,13 @@
         return response.json();
       })
       .then(function (data) {
+        if (String(data.user) !== who) {
+          // Someone else signed in from another tab of this browser: show nothing of theirs here.
+          stopped = true;
+          window.clearInterval(timer);
+          setLive("You signed in as someone else in another tab. Reload this page.", true);
+          return;
+        }
         show(data);
         setLive("Live \u00b7 updated " + data.updated, false);
       })

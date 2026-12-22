@@ -9,7 +9,7 @@
     {% if can_create %}<a class="btn" href="{% url 'tickets:create' %}">New ticket</a>{% endif %}
   </div>
 
-  <div data-dashboard data-stats-url="{% url 'dashboard_stats' %}">
+  <div data-dashboard data-stats-url="{% url 'dashboard_stats' %}" data-user="{{ user.pk }}">
 
   <section class="stats" aria-label="Ticket summary">
     {% for stat in stats %}

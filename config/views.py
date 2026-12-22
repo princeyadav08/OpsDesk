@@ -66,6 +66,7 @@ def dashboard_stats_json(request):
     if membership is None:
         return JsonResponse({"error": "You are not part of any organization."}, status=404)
     _, charts = _charts_for(request.user, membership)
-    response = JsonResponse(charts)
+    # "user" tells the page whose numbers these are (see static/js/dashboard.js).
+    response = JsonResponse(dict(charts, user=request.user.pk))
     response["Cache-Control"] = "no-store"
     return response
