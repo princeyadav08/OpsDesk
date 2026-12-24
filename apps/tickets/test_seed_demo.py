@@ -116,3 +116,10 @@ class SeedDemoTests(TestCase):
         with self.assertRaisesMessage(CommandError, "has no active people yet"):
             self.run_command("--organization", "audit-only")  # an auditor cannot raise tickets
         self.assertEqual(Ticket.objects.count(), 0)
+
+    def test_older_sample_tickets_get_smaller_numbers(self):
+        self.run_command("--organization", "acme-corp", "--count", "40")
+        dates = list(
+            Ticket.objects.filter(organization=self.acme).order_by("number").values_list("created_at", flat=True)
+        )
+        self.assertEqual(dates, sorted(dates))

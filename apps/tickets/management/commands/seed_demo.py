@@ -83,7 +83,13 @@ class Command(BaseCommand):
 
         rng = random.Random()
         now = timezone.now()
-        for _ in range(count):
+        # Pick the date of every sample ticket first (spread over the last ten days, newer days a bit
+        # more often) and create them oldest first, so an older ticket gets a smaller number, like real life.
+        moments = sorted(
+            now - timedelta(days=min(int(rng.expovariate(0.4)), 9), minutes=rng.randint(0, 600))
+            for _ in range(count)
+        )
+        for created in moments:
             title, text = rng.choice(PROBLEMS)
             status = rng.choices(
                 [Ticket.Status.OPEN, Ticket.Status.IN_PROGRESS, Ticket.Status.RESOLVED, Ticket.Status.CLOSED],
@@ -105,8 +111,5 @@ class Command(BaseCommand):
                 requester=rng.choice(requesters),
                 assignee=assignee,
             )
-            # Spread them over the last ten days, newer days a bit more often.
-            days_ago = min(int(rng.expovariate(0.4)), 9)
-            created = now - timedelta(days=days_ago, minutes=rng.randint(0, 600))
             Ticket.objects.filter(pk=ticket.pk).update(created_at=created, updated_at=created)
         self.stdout.write(self.style.SUCCESS("Added %d demo tickets to %s." % (count, organization.name)))
