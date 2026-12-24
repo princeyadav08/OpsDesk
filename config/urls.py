@@ -7,6 +7,8 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path, reverse_lazy
 
+from apps.audit.views import LoggedPasswordChangeView
+
 from . import views
 
 urlpatterns = [
@@ -19,7 +21,7 @@ urlpatterns = [
     # A signed-in person changes their own password here.
     path(
         'password/',
-        auth_views.PasswordChangeView.as_view(
+        LoggedPasswordChangeView.as_view(
             template_name='account/password_change.html',
             success_url=reverse_lazy('password_change_done'),
         ),
@@ -32,5 +34,6 @@ urlpatterns = [
     ),
     path('users/', include('apps.organizations.urls')),
     path('tickets/', include('apps.tickets.urls')),
+    path('activity/', include('apps.audit.urls')),
     path('admin/', admin.site.urls),
 ]

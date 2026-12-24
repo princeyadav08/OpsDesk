@@ -1,0 +1,51 @@
+"""
+One place that writes the activity log, so every caller records things the same way.
+"""
+
+import ipaddress
+
+from apps.organizations.models import organizations_of
+
+from .models import AuditEvent
+
+
+def client_ip(request):
+    """The address the request came from, or None. Only REMOTE_ADDR is trusted (never a header the client can set)."""
+    if request is None:
+        return None
+    value = request.META.get("REMOTE_ADDR", "")
+    try:
+        return str(ipaddress.ip_address(value))
+    except ValueError:
+        return None
+
+
+def person_name(user):
+    """How a person is shown to others: full name, else username."""
+    return user.get_full_name() or user.username
+
+
+def record(action, *, organization=None, actor=None, actor_name="", target="", detail="", ticket=None, request=None):
+    """Write one event. The text is cut to fit its column."""
+    if actor is not None and not actor_name:
+        actor_name = actor.username
+    return AuditEvent.objects.create(
+        organization=organization,
+        actor=actor,
+        actor_name=actor_name[:150],
+        action=action,
+        target=target[:120],
+        detail=detail[:300],
+        ticket=ticket,
+        ip_address=client_ip(request),
+    )
+
+
+def record_for_companies(action, user, request, detail=""):
+    """
+    Write the same event once for each company the person belongs to, so each company's own
+    log shows it. A person who belongs to no company gets one event without a company.
+    """
+    companies = list(organizations_of(user)) or [None]
+    for organization in companies:
+        record(action, organization=organization, actor=user, detail=detail, request=request)

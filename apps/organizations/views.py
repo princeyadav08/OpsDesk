@@ -13,8 +13,11 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.audit.models import Action
+
 from .context import get_current_membership
 from .forms import MemberCreateForm, MemberEditForm
+from .history import record_user_event, switched_text
 from .models import Membership
 
 LARGEST_ID = 2_000_000_000  # keeps a silly address like /users/99999999999999999999/ a clean 404
@@ -74,6 +77,13 @@ def user_create(request):
         form = MemberCreateForm(request.POST)
         if form.is_valid():
             member = form.save(organization=membership.organization)
+            record_user_event(
+                request,
+                membership.organization,
+                Action.USER_CREATED,
+                member.user.username,
+                "Added as " + member.get_role_display(),
+            )
             messages.success(
                 request,
                 f"Account created for {member.user.username}. "
@@ -92,9 +102,13 @@ def user_edit(request, pk):
         return redirect("home")
     member = _get_member(request, membership, pk)
     if request.method == "POST":
+        before = (member.role, member.is_active)
         form = MemberEditForm(request.POST, instance=member)
         if form.is_valid():
             form.save()
+            text = switched_text(before, member)
+            if text:
+                record_user_event(request, membership.organization, Action.USER_CHANGED, member.user.username, text)
             messages.success(request, f"Saved changes for {member.user.username}.")
             if member.user == request.user and not (
                 member.is_active and member.role == Membership.Role.ORG_ADMIN
@@ -123,6 +137,9 @@ def user_password(request, pk):
         form = SetPasswordForm(member.user, request.POST)
         if form.is_valid():
             form.save()
+            record_user_event(
+                request, membership.organization, Action.PASSWORD_SET, member.user.username, "Admin set a new password"
+            )
             messages.success(
                 request,
                 f"New password set for {member.user.username}. They must use it at their next sign-in.",

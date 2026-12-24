@@ -49,6 +49,22 @@
           <p class="muted">You have view-only access, so you cannot reply.</p>
         {% endif %}
       </section>
+
+      <section class="card" id="history">
+        <h2>History</h2>
+        {% if history %}
+          <ul class="history">
+            {% for event in history %}
+              <li>
+                <span class="history-time">{{ event.created_at|date:"d M Y, H:i" }}</span>
+                <span class="history-text"><strong>{% if event.actor %}{{ event.actor.get_full_name|default:event.actor.username }}{% else %}{{ event.actor_name|default:"Unknown" }}{% endif %}</strong> <span class="muted">{{ event.detail }}</span></span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No changes recorded yet.</p>
+        {% endif %}
+      </section>
     </div>
 
     <aside class="detail-side">

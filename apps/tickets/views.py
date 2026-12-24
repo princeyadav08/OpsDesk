@@ -17,10 +17,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST, require_safe
 
+from apps.audit.models import Action
 from apps.organizations.context import get_current_membership
 
 from .access import can_comment_on, can_create_tickets, can_manage_tickets, visible_tickets
 from .forms import CommentForm, TicketForm, TicketManageForm
+from .history import record_changes, record_created, record_reply, snapshot
 from .models import Ticket, TicketComment
 from .stats import ACTIVE as ACTIVE_STATUSES
 
@@ -126,6 +128,7 @@ def ticket_create(request):
         form = TicketForm(request.POST, instance=ticket)
         if form.is_valid():
             ticket = form.save()
+            record_created(request, ticket)
             messages.success(request, f"Ticket {ticket.code} created.")
             return redirect("tickets:detail", number=ticket.number)
     else:
@@ -155,6 +158,7 @@ def _detail_page(request, membership, ticket, comment_form=None, manage_form=Non
         {
             "ticket": ticket,
             "comments": ticket.comments.select_related("author"),
+            "history": ticket.audit_events.exclude(action=Action.TICKET_COMMENT).select_related("actor").order_by("created_at", "id"),
             "comment_form": comment_form,
             "manage_form": manage_form,
             "can_manage": can_manage,
@@ -185,6 +189,7 @@ def ticket_comment(request, number):
     form = CommentForm(request.POST, instance=TicketComment(ticket=ticket, author=request.user))
     if form.is_valid():
         form.save()
+        record_reply(request, ticket)
         return redirect(reverse("tickets:detail", kwargs={"number": ticket.number}) + "#conversation")
     return _detail_page(request, membership, ticket, comment_form=form)
 
@@ -199,9 +204,11 @@ def ticket_update(request, number):
     if not can_manage_tickets(membership):
         raise PermissionDenied
 
+    before = snapshot(ticket)  # the form changes `ticket` itself, so remember how it was first
     form = TicketManageForm(request.POST, instance=ticket, organization=membership.organization)
     if form.is_valid():
         form.save()
+        record_changes(request, ticket, before)
         messages.success(request, f"Ticket {ticket.code} updated.")
         return redirect("tickets:detail", number=ticket.number)
     return _detail_page(request, membership, ticket, manage_form=form)
