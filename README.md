@@ -1,22 +1,56 @@
 # OpsDesk
 
-IT support and infrastructure operations platform for companies, built with Django.
+**IT support and infrastructure operations platform for small and mid-size companies.**
+Employees raise IT problems, the IT team assigns and solves them, and everything is tracked in one place instead of WhatsApp messages and Excel sheets.
 
-> Status: early development (Phase 1, foundation). Not ready for real use yet.
+> **Status: Phase 1 (foundation), working demo.** The ticket system, roles, live dashboard and activity log are built and tested (283 automatic tests). It is not yet ready for unattended production use: see [Production readiness](#production-readiness) for an honest list of what is done and what is still planned.
 
-## What it will do
+## Why OpsDesk
 
-- Tickets: employees raise IT problems, the IT team assigns and solves them, with a chat-style conversation on each ticket.
-- Users and roles for each organization.
-- Later: assets, reports and live monitoring of PCs and servers.
+Many small offices handle IT complaints in WhatsApp groups and spreadsheets. Problems get lost, nobody knows who is working on what, and there is no record afterwards. OpsDesk gives such a company:
 
-## Requirements
+- one place to raise and track every IT problem,
+- clear ownership (who is solving it, since when),
+- a live overview for the IT manager,
+- a trustworthy record of who did what,
+- and full control of its own data, because **each company runs its own copy of OpsDesk on its own server**. Nothing is sent to a third party.
 
-- Python 3.12
-- PostgreSQL 18 (Django 5.2 needs PostgreSQL 14 or newer)
-- Git
+## What works today
+
+| Area | What you get |
+| --- | --- |
+| **Tickets** | Raise a ticket, list with status tabs, search, priority filter and paging. Each company has its own numbering (OPS-1001, OPS-1002, ...). |
+| **Conversation** | Every ticket has a chat-style thread between the person who raised it and the IT team. |
+| **Manage** | IT staff change status (open, in progress, resolved, closed), priority and assignee. |
+| **Dashboard** | Counts by status and priority, tickets raised in the last 7 days, unassigned and "assigned to me" workload cards. Graphs update by themselves every 15 seconds, without reloading the page. |
+| **Users** | The company admin adds people, changes roles, switches accounts off and sets passwords, from inside the app. |
+| **Roles** | Organization Admin, IT Manager, IT Technician, Employee, Auditor / Viewer (see below). Rules are enforced on the server, not just hidden in the menu. |
+| **Activity log** | Sign-ins, sign-outs, failed sign-ins, ticket changes and user changes are recorded with who, when and from which address. Records can never be edited or deleted. Ticket pages show a History card. |
+| **Multiple companies** | One installation can hold several companies. Their data is kept apart, and this is covered by automated tests. |
+| **Look** | Light and true-black night mode, three accent colours (green, gold, blue), works on a phone screen. |
+
+### Who can do what
+
+| Role | Tickets | Other |
+| --- | --- | --- |
+| Employee | Raises tickets, sees and replies to **only their own** | |
+| IT Technician | Sees every ticket of the company, replies, changes status / priority / assignee | |
+| IT Manager | Same as IT Technician | |
+| Organization Admin | Same as IT Technician | Manages users, reads the Activity log |
+| Auditor / Viewer | Sees every ticket, changes nothing | Reads the Activity log |
+
+## Privacy and security by design
+
+- **Your data stays on your server.** The pages load no fonts, scripts or images from the internet. There are no analytics and no third-party services.
+- **Company isolation.** Every query starts from the signed-in person's own company. Inside the OpsDesk pages, a platform superuser does not automatically see a company's tickets.
+- **Passwords** are stored only as Django's salted hashes and are never written to logs, the activity log or the repository. The activity log does not store reply text either, and does not store a username that someone typed wrongly.
+- **Secrets** (secret key, database password) live in a `.env` file that is never committed. `.env.example` lists what is needed.
+- **Production settings** switch off debug, force HTTPS, and use secure cookies. They can be checked with `python manage.py check --deploy`.
+- **Tests.** 283 automatic tests cover the roles, the company isolation, the ticket pages, the dashboard numbers, the user admin and the activity log.
 
 ## Run it on your computer (Windows PowerShell)
+
+You need Python 3.12, PostgreSQL 18 (Django 5.2 works with PostgreSQL 14 or newer) and Git.
 
 ```powershell
 git clone https://github.com/princeyadav08/OpsDesk.git
@@ -32,7 +66,7 @@ Create the `.env` file with a new secret key (the key is written to the file and
 "DJANGO_SECRET_KEY=" + (python -c "import secrets; print(secrets.token_urlsafe(50))") | Set-Content -Encoding ascii .env
 ```
 
-## Create the database (once)
+### Create the database (once)
 
 Install PostgreSQL 18 first. Then connect as the `postgres` superuser (it asks for the password you chose during the install):
 
@@ -68,7 +102,7 @@ ALTER SYSTEM SET listen_addresses = 'localhost';
 Restart-Service postgresql-x64-18
 ```
 
-## Create the tables, an admin user, and start the server
+### Create the tables, a platform admin, and start the server
 
 ```powershell
 python manage.py migrate
@@ -76,7 +110,51 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/admin/ in the browser.
+### Set up your first company (once)
+
+The platform admin you just created can open the admin site, but it does not belong to any company yet. Create the company and make yourself its Organization Admin:
+
+1. Open http://127.0.0.1:8000/admin/ and sign in.
+2. **Organizations > Add**: enter the company name (the short name fills in by itself) and save.
+3. **Memberships > Add**: choose your user, the company, the role **Organization Admin**, keep "Is active" ticked, and save.
+4. Open http://127.0.0.1:8000/ and sign in with the same user. You now see the company dashboard.
+5. Use the **Users** page in the sidebar to add your IT staff and employees. They sign in at the same address.
+
+### Try it with sample data (for a demo)
+
+```powershell
+python manage.py seed_demo --organization <company-short-name> --count 40
+```
+
+This adds sample tickets spread over the last 10 days so the dashboard graphs have something to show. It never creates users or passwords, and each sample ticket ends with the line `[demo data]`. To remove only those tickets later:
+
+```powershell
+python manage.py seed_demo --organization <company-short-name> --delete
+```
+
+**Tip for demos:** all tabs of one browser share the same sign-in. To show two roles at the same time, use two different browsers, or one normal and one Private window.
+
+### Run the tests
+
+```powershell
+python manage.py test
+```
+
+Expected: all tests pass (283 at the time of writing). The test run creates and removes its own temporary database.
+
+## Project layout
+
+```
+config/                 settings (base, dev, prod), URLs, project-level pages
+apps/accounts/          custom User model
+apps/organizations/     companies, memberships (roles), Users page, company isolation
+apps/tickets/           tickets, replies, ticket pages, dashboard numbers, sample-data command
+apps/audit/             activity log and the Activity page
+templates/              HTML pages
+static/css/ static/js/  styling (all colours in tokens.css) and small scripts, no libraries
+requirements/           pinned package versions
+docs/BLUEPRINT.md       plan, decisions and daily progress
+```
 
 ## Settings
 
@@ -96,6 +174,30 @@ python manage.py check --deploy --settings=config.settings.prod
 
 All colours, fonts and spacing are in `static/css/tokens.css`. The theme (light or dark) and accent (green, gold or blue) are chosen with `data-theme` and `data-accent` on the `<html>` tag, handled by `static/js/theme.js`. Changing the look means changing only the files in `static/css/`.
 
-## More
+## Production readiness
 
-The full plan, decisions and daily progress are in `docs/BLUEPRINT.md`.
+OpsDesk is being built to be sold to companies that run it on their own server. Today it is a solid, tested foundation, but a few items must be finished before a real customer relies on it.
+
+| Done | Still planned (Phase 1 and 2) |
+| --- | --- |
+| Tickets, conversation, roles, user admin | Password reset ("forgot password") |
+| Company data isolation with tests | Limit on wrong sign-in attempts |
+| Live dashboard | Automated database backup and a tested restore |
+| Activity log (cannot be edited) | Automated tests on every push (GitHub Actions) |
+| Secrets outside the code, production settings | A written step-by-step server install guide (Nginx, HTTPS, service) |
+
+## Roadmap
+
+1. **Phase 1, foundation and security:** login, organizations, roles, tickets, dashboard, activity log (done), then password reset, sign-in limits, backup, CI.
+2. **Phase 2, IT support platform:** SLA timers, notifications, assets, knowledge base, reports.
+3. **Phase 3, performance and reliability:** caching, background jobs, rate limits, load tests.
+4. **Phase 4, Linux and server monitoring:** agent based monitoring of PCs and servers with live graphs.
+5. **Phase 5 and 6, cloud and delivery:** AWS visibility, Docker, CI/CD, disaster recovery.
+
+The full plan, decisions and daily progress are in [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md).
+
+## License
+
+Copyright (c) 2026 Prince Yadav. All rights reserved.
+
+This source code is shared for review and evaluation only. It may not be copied, redistributed, or used commercially without written permission from the author.
