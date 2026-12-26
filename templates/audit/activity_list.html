@@ -31,7 +31,7 @@
             <tr>
               <td class="activity-when">{{ event.created_at|date:"d M Y, H:i:s" }}</td>
               <td>{% if event.actor %}{{ event.actor.get_full_name|default:event.actor.username }}{% else %}{{ event.actor_name|default:"Unknown" }}{% endif %}</td>
-              <td><span class="tag {% if event.action == 'login_failed' %}tag-crit{% elif event.action == 'login' or event.action == 'logout' %}tag-neutral{% elif event.action == 'ticket_created' or event.action == 'user_created' %}tag-ok{% else %}tag-accent{% endif %}">{{ event.get_action_display }}</span></td>
+              <td><span class="tag {% if event.action == 'login_failed' or event.action == 'account_locked' or event.action == 'login_blocked' %}tag-crit{% elif event.action == 'login' or event.action == 'logout' or event.action == 'session_ended' %}tag-neutral{% elif event.action == 'ticket_created' or event.action == 'user_created' %}tag-ok{% else %}tag-accent{% endif %}">{{ event.get_action_display }}</span></td>
               <td class="activity-detail">
                 {% if event.ticket %}<a class="row-link" href="{% url 'tickets:detail' event.ticket.number %}">{{ event.target }}</a>{% elif event.target %}<strong>{{ event.target }}</strong>{% endif %}
                 {% if event.detail %}<span class="muted">{{ event.detail }}</span>{% endif %}

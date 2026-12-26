@@ -92,6 +92,13 @@
     busy = true;
     fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
       .then(function (response) {
+        if (response.redirected && response.url.indexOf("/login/") !== -1) {
+          // The server closed this session (for example after a long time without activity).
+          stopped = true;
+          window.clearInterval(timer);
+          setLive("You were signed out. Reload this page to sign in again.", true);
+          return null;
+        }
         var type = response.headers.get("Content-Type") || "";
         if (!response.ok || type.indexOf("application/json") === -1) {
           throw new Error("not json");  // for example the login page after the session ended
@@ -99,6 +106,7 @@
         return response.json();
       })
       .then(function (data) {
+        if (data === null) { return; }
         if (String(data.user) !== who) {
           // Someone else signed in from another tab of this browser: show nothing of theirs here.
           stopped = true;

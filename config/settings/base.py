@@ -48,6 +48,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.accounts.middleware.IdleSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -134,3 +135,14 @@ AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
+
+# Sign-in limit (see apps/accounts/lockout.py): this many wrong passwords for one account
+# within this many minutes lock that account for this many minutes.
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.LockoutBackend"]
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCK_MINUTES = 15
+
+# A person who does nothing for this many minutes is signed out, and "Session ended" is written to the
+# activity log (see apps/accounts/idle.py). 0 switches automatic sign-out off, for example for a monitoring screen.
+# Change it with OPSDESK_IDLE_MINUTES in .env (see .env.example).
+SESSION_IDLE_MINUTES = env.get_int("OPSDESK_IDLE_MINUTES", 60)

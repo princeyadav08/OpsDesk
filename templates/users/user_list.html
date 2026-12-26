@@ -17,6 +17,7 @@
             <th scope="col">E-mail</th>
             <th scope="col">Role</th>
             <th scope="col">Status</th>
+            <th scope="col">Last active</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
@@ -28,6 +29,7 @@
             <td>{{ member.user.email|default:"-" }}</td>
             <td><span class="tag tag-neutral">{{ member.get_role_display }}</span></td>
             <td>{% if member.is_active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-neutral">Inactive</span>{% endif %}</td>
+            <td>{{ member.user.last_activity|date:"j M, H:i"|default:"Never" }}</td>
             <td><a class="row-link" href="{% url 'users:edit' member.pk %}">Edit</a></td>
           </tr>
         {% endfor %}

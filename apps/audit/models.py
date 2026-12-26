@@ -11,6 +11,7 @@ Decisions behind this file (see docs/BLUEPRINT.md):
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from apps.organizations.models import Organization
 
@@ -18,7 +19,10 @@ from apps.organizations.models import Organization
 class Action(models.TextChoices):
     LOGIN = "login", "Signed in"
     LOGOUT = "logout", "Signed out"
+    SESSION_ENDED = "session_ended", "Session ended"
     LOGIN_FAILED = "login_failed", "Failed sign-in"
+    ACCOUNT_LOCKED = "account_locked", "Account locked"
+    LOGIN_BLOCKED = "login_blocked", "Sign-in blocked"
     PASSWORD_CHANGED = "password_changed", "Changed own password"
     TICKET_CREATED = "ticket_created", "Ticket raised"
     TICKET_STATUS = "ticket_status", "Status changed"
@@ -32,7 +36,15 @@ class Action(models.TextChoices):
 
 # The tabs of the Activity page: tab name -> actions it shows.
 GROUPS = {
-    "signins": (Action.LOGIN, Action.LOGOUT, Action.LOGIN_FAILED, Action.PASSWORD_CHANGED),
+    "signins": (
+        Action.LOGIN,
+        Action.LOGOUT,
+        Action.SESSION_ENDED,
+        Action.LOGIN_FAILED,
+        Action.ACCOUNT_LOCKED,
+        Action.LOGIN_BLOCKED,
+        Action.PASSWORD_CHANGED,
+    ),
     "tickets": (
         Action.TICKET_CREATED,
         Action.TICKET_STATUS,
@@ -81,7 +93,9 @@ class AuditEvent(models.Model):
         related_name="audit_events",
     )
     ip_address = models.GenericIPAddressField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    # Normally the moment it is written. Only an event that belongs to an earlier moment (a session that
+    # ended while nobody was looking) is given its own time. Never changed after it is written.
+    created_at = models.DateTimeField(default=timezone.now, editable=False, db_index=True)
 
     objects = AuditEventQuerySet.as_manager()
 

@@ -25,10 +25,22 @@ def person_name(user):
     return user.get_full_name() or user.username
 
 
-def record(action, *, organization=None, actor=None, actor_name="", target="", detail="", ticket=None, request=None):
-    """Write one event. The text is cut to fit its column."""
+def record(
+    action,
+    *,
+    organization=None,
+    actor=None,
+    actor_name="",
+    target="",
+    detail="",
+    ticket=None,
+    request=None,
+    created_at=None,
+):
+    """Write one event. The text is cut to fit its column. created_at is only for events that belong to an earlier moment."""
     if actor is not None and not actor_name:
         actor_name = actor.username
+    extra = {"created_at": created_at} if created_at is not None else {}
     return AuditEvent.objects.create(
         organization=organization,
         actor=actor,
@@ -38,14 +50,15 @@ def record(action, *, organization=None, actor=None, actor_name="", target="", d
         detail=detail[:300],
         ticket=ticket,
         ip_address=client_ip(request),
+        **extra,
     )
 
 
-def record_for_companies(action, user, request, detail=""):
+def record_for_companies(action, user, request, detail="", created_at=None):
     """
     Write the same event once for each company the person belongs to, so each company's own
     log shows it. A person who belongs to no company gets one event without a company.
     """
     companies = list(organizations_of(user)) or [None]
     for organization in companies:
-        record(action, organization=organization, actor=user, detail=detail, request=request)
+        record(action, organization=organization, actor=user, detail=detail, request=request, created_at=created_at)
