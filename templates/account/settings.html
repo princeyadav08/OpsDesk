@@ -1,0 +1,72 @@
+{% extends "app_base.html" %}
+{% load static %}
+{% block title %}Settings - OpsDesk{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+  <form method="post" class="settings">
+    {% csrf_token %}
+    {% if form.errors %}<div class="alert" role="alert">One of the settings was not valid. Please choose again.</div>{% endif %}
+
+    <section class="card settings-card" aria-labelledby="set-look">
+      <h2 id="set-look">Appearance</h2>
+      <p class="muted">How OpsDesk looks for you. You see the change at once; press Save to keep it. It follows you to any computer you sign in from.</p>
+      <fieldset class="choices">
+        <legend>Theme</legend>
+        <div class="choice-row">
+        {% for value, label in theme_choices %}
+          <label class="choice"><input type="radio" name="theme" value="{{ value }}" data-preview-theme{% if form.theme.value == value %} checked{% endif %}><span class="choice-face">{{ label }}</span></label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="choices">
+        <legend>Accent colour</legend>
+        <div class="choice-row">
+        {% for value, label in accent_choices %}
+          <label class="choice"><input type="radio" name="accent" value="{{ value }}" data-preview-accent{% if form.accent.value == value %} checked{% endif %}><span class="choice-face"><span class="swatch swatch-{{ value }}" aria-hidden="true"></span>{{ label }}</span></label>
+        {% endfor %}
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="card settings-card" aria-labelledby="set-alerts">
+      <h2 id="set-alerts">Alerts</h2>
+      <div class="field field-check">
+        <input type="checkbox" id="id_sound_alert" name="sound_alert"{% if form.sound_alert.value %} checked{% endif %}>
+        <label for="id_sound_alert">Play a sound when a new ticket arrives</label>
+      </div>
+      <p class="helptext">Off by default. It works while your Dashboard is open. Your browser allows sound only after you have clicked somewhere on the page once.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-quiet" data-test-sound>Test sound</button>
+        <span class="muted" data-sound-status role="status"></span>
+      </div>
+    </section>
+
+    <section class="card settings-card" aria-labelledby="set-dash">
+      <h2 id="set-dash">Dashboard</h2>
+      <div class="field field-check">
+        <input type="checkbox" id="id_live_refresh" name="live_refresh"{% if form.live_refresh.value %} checked{% endif %}>
+        <label for="id_live_refresh">Update the dashboard numbers by themselves (every 15 seconds)</label>
+      </div>
+      <p class="helptext">On by default. Turn it off if you only want the numbers as they were when the page opened.</p>
+    </section>
+
+    <div class="form-actions">
+      <button type="submit" class="btn">Save settings</button>
+      <a class="btn btn-quiet" href="{% url 'home' %}">Cancel</a>
+    </div>
+  </form>
+
+  <form method="post" class="settings settings-reset">
+    {% csrf_token %}
+    <p class="muted">Want everything back the way it was at the start?</p>
+    <button type="submit" name="reset" value="1" class="btn btn-quiet">Reset to defaults</button>
+  </form>
+
+  <section class="card settings-card settings-account" aria-labelledby="set-account">
+    <h2 id="set-account">Account</h2>
+    <p class="muted">Your password is changed on its own page.</p>
+    <a class="btn btn-quiet" href="{% url 'password_change' %}">Change password</a>
+  </section>
+
+  <script src="{% static 'js/settings.js' %}" defer></script>
+{% endblock %}

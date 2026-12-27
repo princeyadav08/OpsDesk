@@ -8,6 +8,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path, reverse_lazy
 
 from apps.accounts.forms import LockoutAuthenticationForm
+from apps.accounts.preference_views import settings_page
 from apps.audit.views import LoggedPasswordChangeView
 
 from . import views
@@ -26,6 +27,8 @@ urlpatterns = [
     ),
     # Logout only works with POST (a button in a form), as Django 5 requires.
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    # A signed-in person changes their own look and alerts here.
+    path('settings/', settings_page, name='settings'),
     # A signed-in person changes their own password here.
     path(
         'password/',

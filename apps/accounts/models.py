@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
@@ -22,3 +23,27 @@ class User(AbstractUser):
 
     # When this person last did something in OpsDesk (see apps/accounts/idle.py). Saved at most once a minute.
     last_activity = models.DateTimeField(null=True, blank=True, editable=False)
+
+
+class UserPreference(models.Model):
+    """One person's own settings (Settings page). No row means the defaults written here."""
+
+    class Theme(models.TextChoices):
+        LIGHT = "light", "Light"
+        DARK = "dark", "Night"
+
+    class Accent(models.TextChoices):
+        GREEN = "green", "Green"
+        GOLD = "gold", "Gold"
+        BLUE = "blue", "Blue"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="preferences")
+    theme = models.CharField(max_length=10, choices=Theme.choices, default=Theme.LIGHT)
+    accent = models.CharField(max_length=10, choices=Accent.choices, default=Accent.GREEN)
+    # Alerts and features: each has a default and the person can switch it.
+    sound_alert = models.BooleanField(default=False)
+    live_refresh = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Settings of {self.user}"

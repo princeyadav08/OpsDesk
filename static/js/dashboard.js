@@ -61,6 +61,7 @@
 
   function notice(total) {
     if (lastTotal !== null && total > lastTotal) {
+      if (root.getAttribute("data-sound") === "1" && window.OpsDeskAlert) { window.OpsDeskAlert.beep(false); }
       var line = root.querySelector("[data-live]");
       if (line && !root.querySelector("[data-new-ticket]")) {
         var note = document.createElement("a");
@@ -134,5 +135,10 @@
   // The first numbers are already in the page; remember the total to notice new tickets.
   var first = root.querySelector("[data-total]");
   if (first) { lastTotal = parseInt(first.textContent, 10) || 0; }
-  start();
+  if (root.getAttribute("data-live-refresh") === "0") {
+    stopped = true;  // the person turned live refresh off in Settings
+    setLive("Live refresh is off. You can turn it on in Settings.", true);
+  } else {
+    start();
+  }
 })();

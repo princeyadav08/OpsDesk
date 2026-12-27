@@ -1,16 +1,14 @@
 /*
-  OpsDesk theme switch
+  OpsDesk theme
   Path: static/js/theme.js
 
-  Load it in <head> WITHOUT defer, so the saved theme is applied before the page
-  is painted (no white flash in night mode).
+  Load it in <head> WITHOUT defer, so the theme is applied before the page is painted
+  (no white flash in night mode).
 
-  Buttons in templates:
-    <button data-theme-set="light">Light</button>
-    <button data-theme-set="dark">Night</button>
-    <button data-accent-set="green">Green</button>
-    <button data-accent-set="gold">Gold</button>
-    <button data-accent-set="blue">Blue</button>
+  Signed-in pages: the server writes the person's saved choice (Settings page) into <html>
+  (data-theme, data-accent, data-prefs="server"). This file only checks it and keeps a copy in this
+  browser, so the login page (where nobody is known yet) can use the same look.
+  The Settings page calls OpsDeskTheme.setTheme / setAccent to preview a choice before it is saved.
 */
 (function () {
   "use strict";
@@ -42,17 +40,13 @@
     write("opsdesk-accent", accent);
   }
 
-  // Apply the saved choice right away.
-  setTheme(read("opsdesk-theme"));
-  setAccent(read("opsdesk-accent"));
-
-  // Wire the buttons once the page is ready.
-  document.addEventListener("click", function (event) {
-    var themeBtn = event.target.closest && event.target.closest("[data-theme-set]");
-    if (themeBtn) { setTheme(themeBtn.getAttribute("data-theme-set")); return; }
-    var accentBtn = event.target.closest && event.target.closest("[data-accent-set]");
-    if (accentBtn) { setAccent(accentBtn.getAttribute("data-accent-set")); }
-  });
+  if (root.getAttribute("data-prefs") === "server") {
+    setTheme(root.getAttribute("data-theme"));
+    setAccent(root.getAttribute("data-accent"));
+  } else {
+    setTheme(read("opsdesk-theme"));
+    setAccent(read("opsdesk-accent"));
+  }
 
   window.OpsDeskTheme = { setTheme: setTheme, setAccent: setAccent };
 })();

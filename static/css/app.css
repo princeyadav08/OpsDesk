@@ -288,64 +288,38 @@ a { color: var(--accentText); }
   font-weight: 500;
 }
 
-/* ---------- Theme switch ---------- */
-.theme-switch {
-  display: flex;
+/* ---------- Settings page ---------- */
+.settings { display: flex; flex-direction: column; gap: var(--space-4); max-width: 720px; }
+.settings + .settings, .settings + .settings-account { margin-top: var(--space-4); }
+.settings-card h2 { margin: 0 0 var(--space-2); }
+.settings-card > p { margin: 0 0 var(--space-3); }
+.settings-card .field-check { margin-top: var(--space-3); }
+.settings-card .helptext { margin: var(--space-2) 0 var(--space-3); }
+.settings-account { max-width: 720px; }
+.settings-reset { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.settings-reset p { margin: 0; }
+.choices { border: 0; margin: var(--space-4) 0 0; padding: 0; min-width: 0; }
+.choices legend { padding: 0; margin-bottom: var(--space-2); font-weight: 500; }
+.choice-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.choice { position: relative; display: inline-flex; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice-face {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
-}
-.chip {
-  font: inherit;
-  font-size: var(--text-sm);
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--sideBorder);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--sideText);
-  cursor: pointer;
+  background: var(--surface);
+  color: var(--text);
 }
-.chip:hover { background: var(--sideActive); }
-.dot {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 2px solid var(--sideText);
-  border-radius: 50%;
-  cursor: pointer;
-}
-.dot-green { background: var(--swatch-green); }
-.dot-gold { background: var(--swatch-gold); }
-.dot-blue { background: var(--swatch-blue); }
-.chip:focus-visible, .dot:focus-visible { outline: 2px solid var(--sideText); outline-offset: 2px; }
-
-/* The button that matches the current choice looks selected. */
-:root[data-theme="light"] [data-theme-set="light"],
-:root[data-theme="dark"] [data-theme-set="dark"] {
-  background: var(--sideActive);
-  font-weight: 600;
-}
-:root[data-accent="green"] .dot-green,
-:root[data-accent="gold"] .dot-gold,
-:root[data-accent="blue"] .dot-blue {
-  outline: 2px solid var(--sideText);
-  outline-offset: 2px;
-}
-
-/* Same switch placed on a normal page background (login) instead of the dark sidebar. */
-.on-page .chip { border-color: var(--border); color: var(--text); }
-.on-page .chip:hover { background: var(--surface2); }
-.on-page .dot { border-color: var(--surface); }
-.on-page .chip:focus-visible, .on-page .dot:focus-visible { outline-color: var(--text); }
-:root[data-theme="light"] .on-page [data-theme-set="light"],
-:root[data-theme="dark"] .on-page [data-theme-set="dark"] {
-  background: var(--surface2);
-}
-:root[data-accent="green"] .on-page .dot-green,
-:root[data-accent="gold"] .on-page .dot-gold,
-:root[data-accent="blue"] .on-page .dot-blue {
-  outline-color: var(--text);
-}
+.choice:hover .choice-face { background: var(--surface2); }
+.choice input:checked + .choice-face { border-color: var(--accent); background: var(--accentSoft); font-weight: 600; }
+.choice input:focus-visible + .choice-face { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatch { width: 18px; height: 18px; flex: none; border: 1px solid var(--border); border-radius: 50%; }
+.swatch-green { background: var(--swatch-green); }
+.swatch-gold { background: var(--swatch-gold); }
+.swatch-blue { background: var(--swatch-blue); }
 
 /* ---------- Tickets (list, form, messages) ---------- */
 .tag-accent { color: var(--accentText); background: var(--accentSoft); }
