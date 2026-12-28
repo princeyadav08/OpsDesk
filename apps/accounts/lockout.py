@@ -16,18 +16,24 @@ The lock ends by itself; an admin can end it sooner in /admin (clear "Locked unt
 import math
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
 
-def lock_minutes():
-    return settings.LOGIN_LOCK_MINUTES
+def _rules(user):
+    """The rules of this person's company (Company settings page), or this installation's defaults."""
+    from apps.organizations.company_settings import env_defaults, rules_for_user
+
+    return rules_for_user(user) if user is not None else env_defaults()
 
 
-def max_failures():
-    return settings.LOGIN_MAX_FAILURES
+def lock_minutes(user=None):
+    return _rules(user).lock_minutes
+
+
+def max_failures(user=None):
+    return _rules(user).max_failures
 
 
 def find_user(username):
@@ -59,7 +65,8 @@ def register_failure(user, now=None):
     A wrong password while the account is already locked changes nothing (the lock is not extended).
     """
     now = now or timezone.now()
-    window = timedelta(minutes=lock_minutes())
+    rules = _rules(user)
+    window = timedelta(minutes=rules.lock_minutes)
     with transaction.atomic():
         fresh = get_user_model().objects.select_for_update().get(pk=user.pk)
         if is_locked(fresh, now):
@@ -71,7 +78,7 @@ def register_failure(user, now=None):
             fresh.locked_until = None
         fresh.failed_login_count += 1
         fresh.last_failed_login = now
-        locked = fresh.failed_login_count >= max_failures()
+        locked = fresh.failed_login_count >= rules.max_failures
         if locked:
             fresh.locked_until = now + window
         fresh.save(update_fields=["failed_login_count", "last_failed_login", "locked_until"])

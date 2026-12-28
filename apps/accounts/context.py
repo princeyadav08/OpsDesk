@@ -7,5 +7,9 @@ def preferences(request):
     if user is None or not user.is_authenticated:
         return {"prefs": None}
     if not hasattr(request, "_opsdesk_prefs"):
-        request._opsdesk_prefs = get_preferences(user)
+        from apps.organizations.context import get_current_membership
+
+        membership = get_current_membership(request)
+        organization = membership.organization if membership is not None else None
+        request._opsdesk_prefs = get_preferences(user, organization)
     return {"prefs": request._opsdesk_prefs}

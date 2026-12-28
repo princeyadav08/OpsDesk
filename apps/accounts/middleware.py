@@ -17,7 +17,7 @@ class IdleSessionMiddleware:
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated:
             now = timezone.now()
-            limit = idle.idle_limit()
+            limit = idle.idle_limit(user)
             seen = idle.last_seen(request.session)
             if limit is not None:
                 idle.sweep_if_due(now, skip_key=request.session.session_key)

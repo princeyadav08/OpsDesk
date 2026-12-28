@@ -296,6 +296,7 @@ a { color: var(--accentText); }
 .settings-card .field-check { margin-top: var(--space-3); }
 .settings-card .helptext { margin: var(--space-2) 0 var(--space-3); }
 .settings-account { max-width: 720px; }
+.settings-account + .settings-account { margin-top: var(--space-4); }
 .settings-reset { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .settings-reset p { margin: 0; }
 .choices { border: 0; margin: var(--space-4) 0 0; padding: 0; min-width: 0; }
@@ -349,6 +350,7 @@ a.btn { text-decoration: none; }
 }
 .message-success { background: var(--ok-bg); color: var(--ok-fg); }
 .message-error { background: var(--crit-bg); color: var(--crit-fg); }
+.message-info { background: var(--surface2); color: var(--text); }
 
 .toolbar {
   display: flex;

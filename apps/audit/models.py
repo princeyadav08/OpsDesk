@@ -32,6 +32,7 @@ class Action(models.TextChoices):
     USER_CREATED = "user_created", "User added"
     USER_CHANGED = "user_changed", "User changed"
     PASSWORD_SET = "password_set", "Password set by admin"
+    COMPANY_SETTINGS = "company_settings", "Company settings changed"
 
 
 # The tabs of the Activity page: tab name -> actions it shows.
@@ -53,8 +54,9 @@ GROUPS = {
         Action.TICKET_COMMENT,
     ),
     "users": (Action.USER_CREATED, Action.USER_CHANGED, Action.PASSWORD_SET),
+    "settings": (Action.COMPANY_SETTINGS,),
 }
-GROUP_LABELS = {"signins": "Sign-ins", "tickets": "Tickets", "users": "Users"}
+GROUP_LABELS = {"signins": "Sign-ins", "tickets": "Tickets", "users": "Users", "settings": "Settings"}
 
 
 class AuditEventQuerySet(models.QuerySet):

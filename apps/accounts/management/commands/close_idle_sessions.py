@@ -11,8 +11,8 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
-        if idle.idle_limit() is None:
-            self.stdout.write("Automatic sign-out is switched off (SESSION_IDLE_MINUTES is 0). Nothing to do.")
+        if not idle.any_limit():
+            self.stdout.write("Automatic sign-out is switched off (SESSION_IDLE_MINUTES is 0 and no company chose its own number). Nothing to do.")
             return
         closed = idle.end_idle_sessions()
         self.stdout.write("Closed %d idle session%s." % (closed, "" if closed == 1 else "s"))

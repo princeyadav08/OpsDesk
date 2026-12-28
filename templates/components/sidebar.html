@@ -42,7 +42,7 @@
         <span class="user-role">{% if current_membership %}{{ current_membership.get_role_display }}{% elif user.is_superuser %}Super Admin{% else %}No organization{% endif %}</span>
       </div>
     </div>
-    <a class="nav-item" href="{% url 'settings' %}"{% if request.resolver_match.url_name == 'settings' %} aria-current="page"{% endif %}>
+    <a class="nav-item" href="{% url 'settings' %}"{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'company_settings' %} aria-current="page"{% endif %}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>
       <span>Settings</span>
     </a>

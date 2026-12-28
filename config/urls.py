@@ -10,6 +10,7 @@ from django.urls import include, path, reverse_lazy
 from apps.accounts.forms import LockoutAuthenticationForm
 from apps.accounts.preference_views import settings_page
 from apps.audit.views import LoggedPasswordChangeView
+from apps.organizations.settings_views import company_settings
 
 from . import views
 
@@ -29,6 +30,8 @@ urlpatterns = [
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     # A signed-in person changes their own look and alerts here.
     path('settings/', settings_page, name='settings'),
+    # The Organization Admin chooses the company's own rules here.
+    path('settings/company/', company_settings, name='company_settings'),
     # A signed-in person changes their own password here.
     path(
         'password/',

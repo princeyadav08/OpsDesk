@@ -2,11 +2,10 @@
 Connects the sign-in limit to Django's sign-in signals, so it works for the login page and /admin alike.
 """
 
-from django.conf import settings
 from django.contrib.auth.signals import user_logged_in, user_login_failed
 from django.dispatch import receiver
 
-from .lockout import clear_failures, find_user, lock_minutes, register_failure
+from .lockout import clear_failures, find_user, lock_minutes, max_failures, register_failure
 
 
 @receiver(user_login_failed)
@@ -22,7 +21,7 @@ def count_wrong_password(sender, credentials, request=None, **kwargs):
             Action.ACCOUNT_LOCKED,
             user,
             request,
-            detail="Locked for %d minutes after %d wrong passwords" % (lock_minutes(), settings.LOGIN_MAX_FAILURES),
+            detail="Locked for %d minutes after %d wrong passwords" % (lock_minutes(user), max_failures(user)),
         )
 
 

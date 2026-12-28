@@ -1,0 +1,65 @@
+{% extends "app_base.html" %}
+{% block title %}Company settings - OpsDesk{% endblock %}
+{% block page_title %}Company settings{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'settings' %}">&larr; My settings</a>
+  <form method="post" class="settings">
+    {% csrf_token %}
+    {% if form.errors %}<div class="alert" role="alert">Some of the settings were not valid. Please check the numbers below.</div>{% endif %}
+
+    <section class="card settings-card" aria-labelledby="co-security">
+      <h2 id="co-security">Sign-in rules</h2>
+      <p class="muted">These rules are for everybody in {{ organization.name }}.{% if uses_defaults %} Nothing is saved yet, so the usual numbers of this installation are used.{% endif %}</p>
+      <div class="field">
+        <label for="{{ form.idle_minutes.id_for_label }}">{{ form.idle_minutes.label }}</label>
+        {{ form.idle_minutes }}
+        <div class="helptext">{{ form.idle_minutes.help_text }}</div>
+        {% if form.idle_minutes.errors %}<p class="field-error">{{ form.idle_minutes.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.max_failures.id_for_label }}">{{ form.max_failures.label }}</label>
+        {{ form.max_failures }}
+        <div class="helptext">{{ form.max_failures.help_text }}</div>
+        {% if form.max_failures.errors %}<p class="field-error">{{ form.max_failures.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.lock_minutes.id_for_label }}">{{ form.lock_minutes.label }}</label>
+        {{ form.lock_minutes }}
+        <div class="helptext">{{ form.lock_minutes.help_text }}</div>
+        {% if form.lock_minutes.errors %}<p class="field-error">{{ form.lock_minutes.errors.0 }}</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="card settings-card" aria-labelledby="co-look">
+      <h2 id="co-look">Default look for new people</h2>
+      <p class="muted">What a person sees until they choose their own look in My settings. It does not change the look of people who already chose one.</p>
+      <fieldset class="choices">
+        <legend>Theme</legend>
+        <div class="choice-row">
+        {% for value, label in theme_choices %}
+          <label class="choice"><input type="radio" name="default_theme" value="{{ value }}"{% if form.default_theme.value == value %} checked{% endif %}><span class="choice-face">{{ label }}</span></label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="choices">
+        <legend>Accent colour</legend>
+        <div class="choice-row">
+        {% for value, label in accent_choices %}
+          <label class="choice"><input type="radio" name="default_accent" value="{{ value }}"{% if form.default_accent.value == value %} checked{% endif %}><span class="choice-face"><span class="swatch swatch-{{ value }}" aria-hidden="true"></span>{{ label }}</span></label>
+        {% endfor %}
+        </div>
+      </fieldset>
+    </section>
+
+    <div class="form-actions">
+      <button type="submit" class="btn">Save company settings</button>
+      <a class="btn btn-quiet" href="{% url 'settings' %}">Cancel</a>
+    </div>
+  </form>
+
+  <form method="post" class="settings settings-reset">
+    {% csrf_token %}
+    <p class="muted">Want the usual numbers of this installation back?</p>
+    <button type="submit" name="reset" value="1" class="btn btn-quiet">Reset to defaults</button>
+  </form>
+{% endblock %}

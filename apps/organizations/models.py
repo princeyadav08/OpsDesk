@@ -14,7 +14,11 @@ the platform is managed from /admin, and company records need a Membership.
 """
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+from apps.accounts.models import UserPreference
 
 
 class Organization(models.Model):
@@ -113,3 +117,31 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.organization} ({self.get_role_display()})"
+
+
+def validate_idle_minutes(value):
+    """0 means never; otherwise 5 to 1440 minutes (a day)."""
+    if value != 0 and not 5 <= value <= 1440:
+        raise ValidationError("Use 0 (never sign out) or a number from 5 to 1440.")
+
+
+class OrganizationSettings(models.Model):
+    """
+    The rules one company chose for itself (Company settings page). No row means this installation's defaults
+    (see apps/organizations/company_settings.py). Only an Organization Admin changes it, and every change is logged.
+    """
+
+    organization = models.OneToOneField(Organization, on_delete=models.CASCADE, related_name="company_settings")
+    idle_minutes = models.PositiveSmallIntegerField(default=60, validators=[validate_idle_minutes])
+    max_failures = models.PositiveSmallIntegerField(default=5, validators=[MinValueValidator(3), MaxValueValidator(20)])
+    lock_minutes = models.PositiveSmallIntegerField(default=15, validators=[MinValueValidator(1), MaxValueValidator(1440)])
+    default_theme = models.CharField(max_length=10, choices=UserPreference.Theme.choices, default=UserPreference.Theme.LIGHT)
+    default_accent = models.CharField(max_length=10, choices=UserPreference.Accent.choices, default=UserPreference.Accent.GREEN)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "company settings"
+        verbose_name_plural = "company settings"
+
+    def __str__(self):
+        return f"Settings of {self.organization}"
