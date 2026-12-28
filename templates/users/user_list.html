@@ -28,9 +28,10 @@
             <td>{{ member.user.username }}</td>
             <td>{{ member.user.email|default:"-" }}</td>
             <td><span class="tag tag-neutral">{{ member.get_role_display }}</span></td>
-            <td>{% if member.is_active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-neutral">Inactive</span>{% endif %}</td>
+            <td>{% if member.is_active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-neutral">Inactive</span>{% endif %}{% if member.locked %} <span class="tag tag-crit">Locked</span> <span class="faint">{{ member.lock_left }} min left</span>{% endif %}</td>
             <td>{{ member.user.last_activity|date:"j M, H:i"|default:"Never" }}</td>
-            <td><a class="row-link" href="{% url 'users:edit' member.pk %}">Edit</a></td>
+            <td class="row-actions"><a class="row-link" href="{% url 'users:edit' member.pk %}">Edit</a>{% if member.may_unlock %}
+              <form method="post" action="{% url 'users:unlock' member.pk %}" class="row-form">{% csrf_token %}<button type="submit" class="btn btn-quiet btn-small" aria-label="Unlock {{ member.user.username }}">Unlock</button></form>{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>

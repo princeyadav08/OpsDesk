@@ -33,6 +33,7 @@ class Action(models.TextChoices):
     USER_CHANGED = "user_changed", "User changed"
     PASSWORD_SET = "password_set", "Password set by admin"
     COMPANY_SETTINGS = "company_settings", "Company settings changed"
+    ACCOUNT_UNLOCKED = "account_unlocked", "Account unlocked"
 
 
 # The tabs of the Activity page: tab name -> actions it shows.
@@ -53,7 +54,7 @@ GROUPS = {
         Action.TICKET_ASSIGNED,
         Action.TICKET_COMMENT,
     ),
-    "users": (Action.USER_CREATED, Action.USER_CHANGED, Action.PASSWORD_SET),
+    "users": (Action.USER_CREATED, Action.USER_CHANGED, Action.PASSWORD_SET, Action.ACCOUNT_UNLOCKED),
     "settings": (Action.COMPANY_SETTINGS,),
 }
 GROUP_LABELS = {"signins": "Sign-ins", "tickets": "Tickets", "users": "Users", "settings": "Settings"}

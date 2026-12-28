@@ -12,7 +12,10 @@ from django.contrib.auth.forms import SetPasswordForm
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
+from apps.accounts import lockout
 from apps.audit.models import Action
 
 from .context import get_current_membership
@@ -65,6 +68,12 @@ def user_list(request):
         .select_related("user")
         .order_by("-is_active", "user__username")
     )
+    now = timezone.now()
+    members = list(members)
+    for member in members:
+        member.locked = lockout.is_locked(member.user, now)
+        member.lock_left = lockout.minutes_left(member.user, now) if member.locked else 0
+        member.may_unlock = member.locked and _may_unlock(member.user)
     return render(request, "users/user_list.html", {"members": members})
 
 
@@ -148,3 +157,35 @@ def user_password(request, pk):
     else:
         form = SetPasswordForm(member.user)
     return render(request, "users/user_password.html", {"form": form, "member": member})
+
+
+def _may_unlock(user):
+    """Platform admins (superuser or staff) are unlocked in /admin, never by the admin of one company."""
+    return not (user.is_superuser or user.is_staff)
+
+
+@login_required
+@require_POST
+def user_unlock(request, pk):
+    """End a lock early (the lock comes from too many wrong passwords). Only for people of this company."""
+    membership = _admin_membership(request)
+    if membership is None:
+        return redirect("home")
+    member = _get_member(request, membership, pk)
+    user = member.user
+    if not _may_unlock(user):
+        raise PermissionDenied
+    if not lockout.is_locked(user):
+        messages.info(request, f"{user.username} is not locked.")
+        return redirect("users:list")
+    left = lockout.minutes_left(user)
+    lockout.unlock(user)
+    record_user_event(
+        request,
+        membership.organization,
+        Action.ACCOUNT_UNLOCKED,
+        user.username,
+        f"Lock ended early by an admin ({left} min were left)",
+    )
+    messages.success(request, f"{user.username} can sign in again.")
+    return redirect("users:list")

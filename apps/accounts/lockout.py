@@ -10,7 +10,8 @@ works with any number of server processes and survives a restart. Only counts an
 never a password and never the text of a wrong username.
 
 A lock stops NEW sign-ins only. A person who is already signed in is not thrown out.
-The lock ends by itself; an admin can end it sooner in /admin (clear "Locked until").
+The lock ends by itself; an admin can end it sooner with the Unlock button on the Users page
+(or in /admin by clearing "Locked until").
 """
 
 import math
@@ -91,3 +92,8 @@ def clear_failures(user):
         get_user_model().objects.filter(pk=user.pk).update(
             failed_login_count=0, last_failed_login=None, locked_until=None
         )
+
+
+def unlock(user):
+    """End a lock at once and forget the wrong passwords (the Unlock button on the Users page)."""
+    get_user_model().objects.filter(pk=user.pk).update(failed_login_count=0, last_failed_login=None, locked_until=None)
