@@ -12,6 +12,7 @@ Rules:
   * Do not write a comment after a value (the # would become part of the value).
 """
 
+import ipaddress
 import os
 from pathlib import Path
 
@@ -85,4 +86,17 @@ def get_list(name, default=None, required=False):
     if value is None:
         return list(default or [])
     return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def get_ip_networks(name):
+    """Comma separated IP addresses or networks, e.g. 127.0.0.1,10.0.0.0/8 -> a list of network objects."""
+    networks = []
+    for item in get_list(name):
+        try:
+            networks.append(ipaddress.ip_network(item, strict=False))
+        except ValueError:
+            raise EnvError(
+                f"Setting {name} must list IP addresses or networks like 127.0.0.1 or 10.0.0.0/8, got {item!r}."
+            ) from None
+    return networks
     

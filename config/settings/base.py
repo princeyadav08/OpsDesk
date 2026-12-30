@@ -97,6 +97,11 @@ BACKUP_KEEP = env.get_int("OPSDESK_BACKUP_KEEP", 14)
 # Folder with pg_dump and pg_restore. Empty = look in the usual places.
 PG_BIN = env.get("OPSDESK_PG_BIN", "")
 
+# Proxies (for example Nginx on this server) that may tell OpsDesk the visitor's real address in the
+# X-Forwarded-For header. Empty (the default) = that header is never believed.
+# Comma separated addresses or networks, for example: 127.0.0.1
+TRUSTED_PROXIES = env.get_ip_networks("OPSDESK_TRUSTED_PROXIES")
+
 
 # Password validation
 

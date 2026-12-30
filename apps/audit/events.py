@@ -2,22 +2,26 @@
 One place that writes the activity log, so every caller records things the same way.
 """
 
-import ipaddress
+from django.conf import settings
 
 from apps.organizations.models import organizations_of
 
+from .clientip import resolve_client_ip
 from .models import AuditEvent
 
 
 def client_ip(request):
-    """The address the request came from, or None. Only REMOTE_ADDR is trusted (never a header the client can set)."""
+    """
+    The address the request came from, or None. REMOTE_ADDR is the connection itself. The X-Forwarded-For header
+    (which a client can write) is believed only behind a proxy listed in OPSDESK_TRUSTED_PROXIES: see clientip.py.
+    """
     if request is None:
         return None
-    value = request.META.get("REMOTE_ADDR", "")
-    try:
-        return str(ipaddress.ip_address(value))
-    except ValueError:
-        return None
+    return resolve_client_ip(
+        request.META.get("REMOTE_ADDR", ""),
+        request.META.get("HTTP_X_FORWARDED_FOR", ""),
+        getattr(settings, "TRUSTED_PROXIES", []),
+    )
 
 
 def person_name(user):
