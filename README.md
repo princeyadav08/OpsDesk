@@ -1,9 +1,11 @@
 # OpsDesk
 
+[![Tests](https://github.com/princeyadav08/OpsDesk/actions/workflows/tests.yml/badge.svg)](https://github.com/princeyadav08/OpsDesk/actions/workflows/tests.yml)
+
 **IT support and infrastructure operations platform for small and mid-size companies.**
 Employees raise IT problems, the IT team assigns and solves them, and everything is tracked in one place instead of WhatsApp messages and Excel sheets.
 
-> **Status: Phase 1 (foundation), working demo.** The ticket system, roles, live dashboard and activity log are built and tested (283 automatic tests). It is not yet ready for unattended production use: see [Production readiness](#production-readiness) for an honest list of what is done and what is still planned.
+> **Status: Phase 1 (foundation), working demo.** Tickets, roles, the live dashboard, the activity log, sign-in protection, settings and database backup with a tested restore are built, and 483 automatic tests run on every push. It is not yet ready for unattended production use: see [Production readiness](#production-readiness) for an honest list of what is done and what is still planned.
 
 ## Why OpsDesk
 
@@ -26,6 +28,9 @@ Many small offices handle IT complaints in WhatsApp groups and spreadsheets. Pro
 | **Users** | The company admin adds people, changes roles, switches accounts off and sets passwords, from inside the app. |
 | **Roles** | Organization Admin, IT Manager, IT Technician, Employee, Auditor / Viewer (see below). Rules are enforced on the server, not just hidden in the menu. |
 | **Activity log** | Sign-ins, sign-outs, failed sign-ins, ticket changes and user changes are recorded with who, when and from which address. Records can never be edited or deleted. Ticket pages show a History card. |
+| **Sign-in protection** | After 5 wrong passwords an account is locked for 15 minutes, and the admin can unlock it with one click on the Users page. People who do nothing for 60 minutes are signed out automatically. The company can change these numbers. Each of these events is in the Activity log. |
+| **Settings** | Every person chooses light or night mode, the accent colour, an optional alert sound and live refresh. The Organization Admin sets the rules of the company (sign-out time, sign-in limit, default look); every change is logged. |
+| **Backup** | `python manage.py backup_db --verify` backs up the database and proves that the backup can be restored. See [docs/BACKUP.md](docs/BACKUP.md). |
 | **Multiple companies** | One installation can hold several companies. Their data is kept apart, and this is covered by automated tests. |
 | **Look** | Light and true-black night mode, three accent colours (green, gold, blue), works on a phone screen. |
 
@@ -46,7 +51,8 @@ Many small offices handle IT complaints in WhatsApp groups and spreadsheets. Pro
 - **Passwords** are stored only as Django's salted hashes and are never written to logs, the activity log or the repository. The activity log does not store reply text either, and does not store a username that someone typed wrongly.
 - **Secrets** (secret key, database password) live in a `.env` file that is never committed. `.env.example` lists what is needed.
 - **Production settings** switch off debug, force HTTPS, and use secure cookies. They can be checked with `python manage.py check --deploy`.
-- **Tests.** 283 automatic tests cover the roles, the company isolation, the ticket pages, the dashboard numbers, the user admin and the activity log.
+- **Backups hold all data.** They are written to a folder that Git ignores, and the database password is never put on a command line or in a file. Keep copies on an encrypted or locked-away disk.
+- **Tests.** 483 automatic tests cover the roles, the company isolation, the ticket pages, the dashboard numbers, the user admin, the activity log, the sign-in protection, the settings and the backup. They run on GitHub (with a real PostgreSQL) on every push.
 
 ## Run it on your computer (Windows PowerShell)
 
@@ -140,20 +146,31 @@ python manage.py seed_demo --organization <company-short-name> --delete
 python manage.py test
 ```
 
-Expected: all tests pass (283 at the time of writing). The test run creates and removes its own temporary database.
+Expected: all tests pass (483 at the time of writing). The test run creates and removes its own temporary database.
+
+For a faster run, use the test-only settings. They hash passwords with a fast, weak method and must never be used on a real server:
+
+```powershell
+python manage.py test --settings=config.settings.ci
+```
+
+On the author's laptop the full run took about 6 minutes with the normal settings and about 1 minute with these.
 
 ## Project layout
 
 ```
-config/                 settings (base, dev, prod), URLs, project-level pages
-apps/accounts/          custom User model
+config/                 settings (base, dev, prod, ci for tests), URLs, project-level pages
+apps/accounts/          custom User model, sign-in limit, automatic sign-out, personal Settings page
 apps/organizations/     companies, memberships (roles), Users page, company isolation
 apps/tickets/           tickets, replies, ticket pages, dashboard numbers, sample-data command
 apps/audit/             activity log and the Activity page
+apps/backup/            database backup and the restore check
 templates/              HTML pages
 static/css/ static/js/  styling (all colours in tokens.css) and small scripts, no libraries
 requirements/           pinned package versions
 docs/BLUEPRINT.md       plan, decisions and daily progress
+docs/BACKUP.md          backup and restore guide
+.github/workflows/      automatic tests on every push
 ```
 
 ## Settings
@@ -181,14 +198,18 @@ OpsDesk is being built to be sold to companies that run it on their own server. 
 | Done | Still planned (Phase 1 and 2) |
 | --- | --- |
 | Tickets, conversation, roles, user admin | Password reset ("forgot password") |
-| Company data isolation with tests | Limit on wrong sign-in attempts |
-| Live dashboard | Automated database backup and a tested restore |
-| Activity log (cannot be edited) | Automated tests on every push (GitHub Actions) |
-| Secrets outside the code, production settings | A written step-by-step server install guide (Nginx, HTTPS, service) |
+| Company data isolation with tests | A written step-by-step server install guide (Nginx, HTTPS, service) |
+| Live dashboard | Limit on wrong sign-ins per network address (needs the proxy setting of the server guide) |
+| Activity log (cannot be edited) | A daily backup schedule and encrypted backup files |
+| Sign-in limit, automatic sign-out, unlock by the admin | |
+| Personal and company settings | |
+| Database backup with a tested restore | |
+| Automated tests on every push (GitHub Actions) | |
+| Secrets outside the code, production settings | |
 
 ## Roadmap
 
-1. **Phase 1, foundation and security:** login, organizations, roles, tickets, dashboard, activity log (done), then password reset, sign-in limits, backup, CI.
+1. **Phase 1, foundation and security:** login, organizations, roles, tickets, dashboard, activity log, sign-in limits, settings, backup and CI (all done), then the server install guide and password reset.
 2. **Phase 2, IT support platform:** SLA timers, notifications, assets, knowledge base, reports.
 3. **Phase 3, performance and reliability:** caching, background jobs, rate limits, load tests.
 4. **Phase 4, Linux and server monitoring:** agent based monitoring of PCs and servers with live graphs.
