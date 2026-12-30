@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "apps.organizations",
     "apps.tickets",
     "apps.audit",
+    "apps.backup",
 ]
 
 MIDDLEWARE = [
@@ -87,6 +88,14 @@ DATABASES = {
         "PORT": env.get("DJANGO_DB_PORT", "5432"),
     }
 }
+
+# Database backups (python manage.py backup_db, see docs/BACKUP.md).
+# A backup holds ALL data, so keep the folder private. It is in .gitignore.
+BACKUP_DIR = Path(env.get("OPSDESK_BACKUP_DIR", str(BASE_DIR / "backups")))
+# How many backups to keep. After a good new backup the oldest are deleted. Must be 1 or more.
+BACKUP_KEEP = env.get_int("OPSDESK_BACKUP_KEEP", 14)
+# Folder with pg_dump and pg_restore. Empty = look in the usual places.
+PG_BIN = env.get("OPSDESK_PG_BIN", "")
 
 
 # Password validation

@@ -25,3 +25,6 @@ staticfiles/
 media/
 
 tempCodeRunnerFile.py
+
+# Database backups (they hold all data of the installation)
+backups/
