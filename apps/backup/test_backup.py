@@ -413,6 +413,8 @@ class RealBackupTests(TransactionTestCase):
 
     def setUp(self):
         if not _tools_present():
+            if os.environ.get("OPSDESK_REQUIRE_PG_TOOLS"):
+                self.fail("pg_dump / pg_restore not found, but OPSDESK_REQUIRE_PG_TOOLS is set")
             self.skipTest("pg_dump / pg_restore not found (set OPSDESK_PG_BIN to test this)")
         self.folder = Path(tempfile.mkdtemp(prefix="opsdesk-backup-real-"))
         self.addCleanup(shutil.rmtree, self.folder, True)

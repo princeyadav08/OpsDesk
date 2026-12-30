@@ -1,0 +1,86 @@
+# Automatic tests: runs on every push and every pull request on GitHub.
+# It uses a throwaway PostgreSQL (a container that lives only for this run) and made-up secrets,
+# so nothing real is needed here and nothing secret is stored in this file.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # Only reachable from inside this run, so no password is needed.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: opsdesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.ci
+      DJANGO_DB_NAME: opsdesk
+      DJANGO_DB_USER: postgres
+      DJANGO_DB_HOST: 127.0.0.1
+      DJANGO_DB_PORT: "5432"
+      OPSDESK_PG_BIN: /usr/lib/postgresql/18/bin
+      # The backup tests must really run here. If pg_dump is missing they fail instead of being skipped.
+      OPSDESK_REQUIRE_PG_TOOLS: "1"
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/base.txt
+
+      - name: Install the PostgreSQL 18 command line tools
+        # pg_dump must be as new as the server, so the Ubuntu default (16) is not enough.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          /usr/lib/postgresql/18/bin/pg_dump --version
+
+      - name: Install the Python packages
+        run: pip install -r requirements/base.txt
+
+      - name: Make throwaway secrets for this run
+        run: |
+          key=$(python -c 'import secrets; print(secrets.token_urlsafe(50))')
+          password=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
+          echo "::add-mask::$key"
+          echo "::add-mask::$password"
+          echo "DJANGO_SECRET_KEY=$key" >> "$GITHUB_ENV"
+          echo "DJANGO_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Django system check
+        run: python manage.py check
+
+      - name: No model change without a migration
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run all tests
+        run: python manage.py test --noinput
