@@ -1,0 +1,2 @@
+# Files that run on the Linux server must always have Unix line endings, whatever computer committed them.
+deployment/** text eol=lf

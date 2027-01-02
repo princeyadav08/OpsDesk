@@ -140,6 +140,11 @@ STATIC_URL = "static/"
 # Our own CSS and JavaScript live in the project's static/ folder.
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+# "python manage.py collectstatic" copies every static file (ours and the admin's) into this folder.
+# On a real server Nginx hands out that folder (see docs/DEPLOY.md). A laptop does not need it:
+# runserver serves static files itself. Change it with OPSDESK_STATIC_ROOT in .env.
+STATIC_ROOT = Path(env.get("OPSDESK_STATIC_ROOT", str(BASE_DIR / "staticfiles")))
+
 # Default primary key field type
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

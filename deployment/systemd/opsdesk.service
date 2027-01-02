@@ -1,0 +1,25 @@
+# OpsDesk web application (Gunicorn). Copy to /etc/systemd/system/opsdesk.service (see docs/DEPLOY.md).
+[Unit]
+Description=OpsDesk (Django behind Gunicorn)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=opsdesk
+Group=opsdesk
+WorkingDirectory=/opt/opsdesk/app
+# All secrets and server settings live here, outside the code and outside Git.
+EnvironmentFile=/etc/opsdesk/opsdesk.env
+ExecStart=/opt/opsdesk/venv/bin/gunicorn --config /opt/opsdesk/app/deployment/gunicorn.conf.py config.wsgi:application
+Restart=on-failure
+RestartSec=5
+
+# Safety: the program may not gain extra rights, has its own private /tmp, and cannot see home folders.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

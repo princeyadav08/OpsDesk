@@ -1,0 +1,13 @@
+# Starts opsdesk-backup.service every night. Copy to /etc/systemd/system/opsdesk-backup.timer.
+[Unit]
+Description=Nightly OpsDesk database backup
+
+[Timer]
+# Server time (set it with: sudo timedatectl set-timezone Asia/Kolkata)
+OnCalendar=*-*-* 02:30:00
+# If the server was off at that time, run the backup as soon as it is on again.
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

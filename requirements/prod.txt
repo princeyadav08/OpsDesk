@@ -1,0 +1,7 @@
+# Packages for a real server: everything OpsDesk needs plus the web server program (Gunicorn).
+# Install with:  pip install -r requirements/prod.txt
+# Gunicorn only runs on Linux/macOS, so laptops (Windows) and CI use requirements/base.txt.
+# gunicorn is pinned exactly (decision D10). Its own helper package (packaging) is not pinned yet:
+# after the first install on a real server run "pip freeze" and pin what was installed.
+-r base.txt
+gunicorn==27.0.1

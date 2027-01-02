@@ -36,4 +36,16 @@ SECURE_HSTS_SECONDS = env.get_int("DJANGO_HSTS_SECONDS", 0)
 if SECURE_HSTS_SECONDS:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = False
+
+# Where errors go. Django's default only e-mails a crash (HTTP 500) to ADMINS, and no e-mail is set up here,
+# so on a real server a crash would leave no trace at all. Everything below goes to the standard error
+# stream; under systemd that is the journal:  journalctl -u opsdesk
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {"django": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
+}
     
